@@ -74,7 +74,7 @@
 .block-label-section {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0;
   flex: 1;
 }
 
@@ -158,17 +158,24 @@
   color: white;
 }
 
+.add-btn-wrapper {
+  position: relative;
+}
+
 .add-menu {
   position: absolute;
-  top: 50px;
-  left: 15px;
+  top: 0;
+  left: 100%;
+  margin-left: 5px;
   background-color: white;
   border: 1px solid #ddd;
   border-radius: 4px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   padding: 10px;
   z-index: 100;
-  min-width: 200px;
+  min-width: 135px;
+  max-height: 400px;
+  overflow-y: auto;
 }
 
 .add-menu-section {

@@ -8,7 +8,7 @@ git push -u origin main
 
 <!--新建并切换到新分支、保存修改、提交、推送到GitHub--> 
 git remote add origin https://github.com/JYceeee/resumeEditor.git
-git checkout -b 20260120-1.1
+git checkout -b 20260120-1.2
 git add .
-git commit -m "version 1.1" 
-git push origin 20260120-1.1
+git commit -m "version 1.2" 
+git push origin 20260120-1.2

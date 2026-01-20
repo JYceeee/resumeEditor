@@ -71,10 +71,6 @@ export const DividerEditor: React.FC<DividerEditorProps> = ({
     setShowTextStyleModal(false);
   };
 
-  const handleTableUpdate = (table: Table) => {
-    onUpdate({ ...divider, table });
-  };
-
   const handleStyleChange = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
@@ -211,17 +207,29 @@ export const DividerEditor: React.FC<DividerEditorProps> = ({
             return (
               <div key={block.id} className="divider-block-item">
                 {'rows' in block ? (
-                  <TableEditor
-                    table={block}
-                    onUpdate={(table) => {
-                      const blocks = divider.blocks || (divider.table ? [divider.table] : []);
-                      const newBlocks = [...blocks];
-                      newBlocks[blockIndex] = table;
-                      onUpdate({ ...divider, blocks: newBlocks, table: undefined });
-                    }}
-                    onOpenStyleEditor={(table) => setEditingTable(table)}
-                    hideHeader={true}
-                  />
+                  <>
+                    <div className="divider-block-header">
+                      <span className="divider-block-title">表格</span>
+                      <button
+                        className="style-btn"
+                        onClick={() => setEditingTable(block)}
+                        title="编辑表格样式"
+                      >
+                        ⓘ
+                      </button>
+                    </div>
+                    <TableEditor
+                      table={block}
+                      onUpdate={(table) => {
+                        const blocks = divider.blocks || (divider.table ? [divider.table] : []);
+                        const newBlocks = [...blocks];
+                        newBlocks[blockIndex] = table;
+                        onUpdate({ ...divider, blocks: newBlocks, table: undefined });
+                      }}
+                      onOpenStyleEditor={(table) => setEditingTable(table)}
+                      hideHeader={true}
+                    />
+                  </>
                 ) : (
                   <TextBlockEditor
                     block={block}
@@ -468,7 +476,19 @@ export const DividerEditor: React.FC<DividerEditorProps> = ({
         <TableStyleEditor
           table={editingTable}
           onUpdate={(updatedTable) => {
-            handleTableUpdate(updatedTable);
+            // 找到分割线内包含这个表格的块
+            const blocks = divider.blocks || (divider.table ? [divider.table] : []);
+            const blockIndex = blocks.findIndex(b => b.id === updatedTable.id);
+            if (blockIndex !== -1) {
+              const newBlocks = [...blocks];
+              newBlocks[blockIndex] = updatedTable;
+              onUpdate({ ...divider, blocks: newBlocks, table: undefined });
+            } else {
+              // 如果找不到，可能是向后兼容的 table 属性
+              if (divider.table && divider.table.id === updatedTable.id) {
+                onUpdate({ ...divider, blocks: [updatedTable], table: undefined });
+              }
+            }
             setEditingTable(updatedTable);
           }}
           onClose={() => setEditingTable(null)}

@@ -12,13 +12,13 @@
 }
 
 .editor-section {
-  width: 50%;
+  width: calc(50%);
   height: 100%;
   overflow: hidden;
 }
 
 .preview-section {
-  width: 50%;
+  width: calc(50%);
   height: 100%;
   overflow: hidden;
 }

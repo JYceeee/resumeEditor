@@ -381,13 +381,76 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   )}
                 </div>
                 <div className="block-actions">
-                  <button
-                    className="control-btn"
-                    onClick={() => setShowAddMenu(showAddMenu === index ? null : index)}
-                    title="添加内容"
-                  >
-                    +
-                  </button>
+                  <div className="add-btn-wrapper">
+                    <button
+                      className="control-btn"
+                      onClick={() => setShowAddMenu(showAddMenu === index ? null : index)}
+                      title="添加内容"
+                    >
+                      +
+                    </button>
+                    {showAddMenu === index && (
+                      <div className="add-menu">
+                        <div className="add-menu-section">
+                          <strong>文本块:</strong>
+                          {stylePresets
+                            .filter(p => p.blockType !== 'table')
+                            .map(preset => (
+                              <button
+                                key={preset.id}
+                                onClick={() => handleAddBlock(index, 'text', preset)}
+                              >
+                                {preset.name}
+                              </button>
+                            ))}
+                        </div>
+                        <div className="add-menu-section">
+                          <strong>表格模板:</strong>
+                          <button onClick={() => handleAddBlock(index, 'table', undefined, 'personal')}>
+                            个人信息
+                          </button>
+                          <button onClick={() => handleAddBlock(index, 'table', undefined, 'education')}>
+                            教育背景
+                          </button>
+                          <button onClick={() => handleAddBlock(index, 'table', undefined, 'work')}>
+                            工作经历
+                          </button>
+                          <button onClick={() => handleAddBlock(index, 'table', undefined, 'project')}>
+                            项目经历
+                          </button>
+                          <button onClick={() => handleAddBlock(index, 'table', undefined, 'activity')}>
+                            校园活动
+                          </button>
+                          <button onClick={() => handleAddBlock(index, 'table', undefined, 'skill')}>
+                            技能与荣誉
+                          </button>
+                          <button onClick={() => handleAddBlock(index, 'table', undefined, 'evaluation')}>
+                            自我评价
+                          </button>
+                          <button onClick={() => handleAddBlock(index, 'table', undefined, 'custom')}>
+                            自定义表格
+                          </button>
+                        </div>
+                        <div className="add-menu-section">
+                          <strong>分割线模板:</strong>
+                          {dividerStylePresets.length > 1 ? (
+                            dividerStylePresets.map(preset => (
+                              <button
+                                key={preset.id}
+                                onClick={() => handleAddBlock(index, 'divider', undefined, undefined, preset)}
+                              >
+                                {preset.name}
+                              </button>
+                            ))
+                          ) : (
+                            <button onClick={() => handleAddBlock(index, 'divider')}>
+                              + 分割线
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                   <button
                     className="control-btn"
                     onClick={() => handleMoveBlock(block.id, 'up')}
@@ -417,68 +480,6 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   </button>
                 </div>
               </div>
-
-              {showAddMenu === index && (
-                <div className="add-menu">
-                  <div className="add-menu-section">
-                    <strong>文本块:</strong>
-                    {stylePresets
-                      .filter(p => p.blockType !== 'table')
-                      .map(preset => (
-                        <button
-                          key={preset.id}
-                          onClick={() => handleAddBlock(index, 'text', preset)}
-                        >
-                          {preset.name}
-                        </button>
-                      ))}
-                  </div>
-                  <div className="add-menu-section">
-                    <strong>表格模板:</strong>
-                    <button onClick={() => handleAddBlock(index, 'table', undefined, 'personal')}>
-                      个人信息
-                    </button>
-                    <button onClick={() => handleAddBlock(index, 'table', undefined, 'education')}>
-                      教育背景
-                    </button>
-                    <button onClick={() => handleAddBlock(index, 'table', undefined, 'work')}>
-                      工作经历
-                    </button>
-                    <button onClick={() => handleAddBlock(index, 'table', undefined, 'project')}>
-                      项目、科研与竞赛经历
-                    </button>
-                    <button onClick={() => handleAddBlock(index, 'table', undefined, 'activity')}>
-                      校园活动
-                    </button>
-                    <button onClick={() => handleAddBlock(index, 'table', undefined, 'skill')}>
-                      技能与荣誉
-                    </button>
-                    <button onClick={() => handleAddBlock(index, 'table', undefined, 'evaluation')}>
-                      自我评价
-                    </button>
-                    <button onClick={() => handleAddBlock(index, 'table', undefined, 'custom')}>
-                      自定义表格
-                    </button>
-                  </div>
-                  <div className="add-menu-section">
-                    <strong>分割线模板:</strong>
-                    {dividerStylePresets.length > 1 ? (
-                      dividerStylePresets.map(preset => (
-                        <button
-                          key={preset.id}
-                          onClick={() => handleAddBlock(index, 'divider', undefined, undefined, preset)}
-                        >
-                          {preset.name}
-                        </button>
-                      ))
-                    ) : (
-                      <button onClick={() => handleAddBlock(index, 'divider')}>
-                        + 分割线
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
 
               {'rows' in block ? (
                 <TableEditor
