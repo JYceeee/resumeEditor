@@ -1,0 +1,147 @@
+.editor-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: #f8f9fa;
+  border-right: 1px solid #ddd;
+}
+
+.editor-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+  background-color: white;
+  border-bottom: 1px solid #ddd;
+}
+
+.editor-header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.editor-header h3 {
+  margin: 0;
+  color: #2c3e50;
+  font-size: 16px;
+}
+
+.add-block-btn {
+  padding: 8px 16px;
+  background-color: #27ae60;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.add-block-btn:hover {
+  background-color: #229954;
+}
+
+.editor-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: #7f8c8d;
+}
+
+.block-container {
+  margin-bottom: 20px;
+  position: relative;
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 15px;
+}
+
+.block-controls {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eee;
+}
+
+.control-btn {
+  padding: 4px 8px;
+  background-color: #ecf0f1;
+  border: 1px solid #bdc3c7;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 12px;
+  color: #34495e;
+  transition: all 0.2s;
+}
+
+.control-btn:hover:not(:disabled) {
+  background-color: #d5dbdb;
+}
+
+.control-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.control-btn.delete {
+  color: #e74c3c;
+  border-color: #e74c3c;
+}
+
+.control-btn.delete:hover {
+  background-color: #e74c3c;
+  color: white;
+}
+
+.add-menu {
+  position: absolute;
+  top: 50px;
+  left: 15px;
+  background-color: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  padding: 10px;
+  z-index: 100;
+  min-width: 200px;
+}
+
+.add-menu-section {
+  margin-bottom: 10px;
+}
+
+.add-menu-section:last-child {
+  margin-bottom: 0;
+}
+
+.add-menu-section strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #2c3e50;
+  font-size: 12px;
+}
+
+.add-menu-section button {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  margin-bottom: 3px;
+  background-color: #f8f9fa;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  color: #34495e;
+}
+
+.add-menu-section button:hover {
+  background-color: #e9ecef;
+}
+

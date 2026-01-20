@@ -1,0 +1,7 @@
+git init
+git remote add origin https://github.com/JYceeee/resumeEditor.git
+git remote -v
+git pull origin main --allow-unrelated-histories
+git add .
+git commit -m "version1"
+git push origin main
