@@ -87,8 +87,7 @@ export const tableTemplates: Record<TableTemplateType, () => Table> = {
     ],
     style: {
       width: '100%',
-      borderWidth: '1px',
-      borderColor: '#000000',
+      showBorder: true,
     },
   })),
   
@@ -117,8 +116,7 @@ export const tableTemplates: Record<TableTemplateType, () => Table> = {
     ],
     style: {
       width: '100%',
-      borderWidth: '1px',
-      borderColor: '#000000',
+      showBorder: true,
     },
   })),
   
@@ -147,8 +145,7 @@ export const tableTemplates: Record<TableTemplateType, () => Table> = {
     ],
     style: {
       width: '100%',
-      borderWidth: '1px',
-      borderColor: '#000000',
+      showBorder: true,
     },
   })),
   
@@ -177,8 +174,7 @@ export const tableTemplates: Record<TableTemplateType, () => Table> = {
     ],
     style: {
       width: '100%',
-      borderWidth: '1px',
-      borderColor: '#000000',
+      showBorder: true,
     },
   })),
   
@@ -207,8 +203,7 @@ export const tableTemplates: Record<TableTemplateType, () => Table> = {
     ],
     style: {
       width: '100%',
-      borderWidth: '1px',
-      borderColor: '#000000',
+      showBorder: true,
     },
   })),
   
@@ -237,8 +232,7 @@ export const tableTemplates: Record<TableTemplateType, () => Table> = {
     ],
     style: {
       width: '100%',
-      borderWidth: '1px',
-      borderColor: '#000000',
+      showBorder: true,
     },
   })),
   
@@ -261,8 +255,7 @@ export const tableTemplates: Record<TableTemplateType, () => Table> = {
     ],
     style: {
       width: '100%',
-      borderWidth: '1px',
-      borderColor: '#000000',
+      showBorder: true,
     },
   })),
   
@@ -287,8 +280,7 @@ export const tableTemplates: Record<TableTemplateType, () => Table> = {
     ],
     style: {
       width: '100%',
-      borderWidth: '1px',
-      borderColor: '#000000',
+      showBorder: true,
     },
   }),
 };

@@ -61,6 +61,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         color: formData.get('color') as string || '#000000',
         textAlign: (formData.get('textAlign') as any) || 'left',
         lineHeight: formData.get('lineHeight') as string || '1.5',
+        marginTop: formData.get('marginTop') as string || undefined,
+        marginBottom: formData.get('marginBottom') as string || undefined,
+        textIndent: formData.get('textIndent') as string || undefined,
+        padding: formData.get('padding') as string || undefined,
       },
     };
 
@@ -283,6 +287,50 @@ export const Navbar: React.FC<NavbarProps> = ({
                   defaultValue={editingPreset?.style.lineHeight || '1.5'}
                   placeholder="1.5"
                 />
+              </div>
+
+              <div className="form-section">
+                <h4>段落设置</h4>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>段前间距:</label>
+                    <input
+                      type="text"
+                      name="marginTop"
+                      defaultValue={editingPreset?.style.marginTop || '0px'}
+                      placeholder="0px"
+                    />
+                  </div>
+                  <div className="form-group-inline">
+                    <label>段后间距:</label>
+                    <input
+                      type="text"
+                      name="marginBottom"
+                      defaultValue={editingPreset?.style.marginBottom || '0px'}
+                      placeholder="0px"
+                    />
+                  </div>
+                </div>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>首行缩进:</label>
+                    <input
+                      type="text"
+                      name="textIndent"
+                      defaultValue={editingPreset?.style.textIndent || '0px'}
+                      placeholder="0px 或 2em"
+                    />
+                  </div>
+                  <div className="form-group-inline">
+                    <label>内边距:</label>
+                    <input
+                      type="text"
+                      name="padding"
+                      defaultValue={editingPreset?.style.padding || '0px'}
+                      placeholder="0px 或 10px"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="form-actions">

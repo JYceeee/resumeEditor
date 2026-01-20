@@ -93,7 +93,7 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
       return;
     }
 
-    if (confirm(`确定要将当前表格的结构保存为"${getTableTemplateName(table.template)}"模板吗？`)) {
+    if (confirm(`确定要将当前表格的结构保存为"${getTableTemplateName(table.template as TableTemplateType)}"模板吗？`)) {
       // 创建一个新的表格副本，用于保存模板
       const templateTable: Table = {
         ...table,
@@ -116,7 +116,7 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
       };
 
       storage.saveTableTemplate(table.template as TableTemplateType, savedTable);
-      alert(`已成功保存到"${getTableTemplateName(table.template)}"模板！`);
+      alert(`已成功保存到"${getTableTemplateName(table.template as TableTemplateType)}"模板！`);
     }
   };
 
@@ -207,8 +207,7 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
     const formData = new FormData(e.currentTarget);
     const newStyle = {
       width: formData.get('width') as string || table.style?.width || '100%',
-      borderWidth: formData.get('borderWidth') as string || table.style?.borderWidth || '1px',
-      borderColor: formData.get('borderColor') as string || table.style?.borderColor || '#000000',
+      showBorder: formData.get('showBorder') === 'on' || formData.get('showBorder') === 'true',
     };
     onUpdate({ ...table, style: newStyle });
   };
@@ -235,6 +234,8 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
     const textAlign = formData.get('textAlign') as any;
     const fontWeight = formData.get('fontWeight') as string;
     const color = formData.get('color') as string;
+    const marginTop = formData.get('marginTop') as string;
+    const marginBottom = formData.get('marginBottom') as string;
 
     if (selectedCells.size === 0) {
       alert('请先选择要修改的单元格');
@@ -246,12 +247,14 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
       cells: row.cells.map(cell => {
         const key = `${row.id}-${cell.id}`;
         if (selectedCells.has(key)) {
-          const newStyle: TextStyle = {
+          const newStyle: TextStyle & { marginTop?: string; marginBottom?: string } = {
             ...cell.style,
             ...(fontSize && { fontSize }),
             ...(textAlign && { textAlign }),
             ...(fontWeight && { fontWeight }),
             ...(color && { color }),
+            ...(marginTop && { marginTop }),
+            ...(marginBottom && { marginBottom }),
           };
           return { ...cell, style: newStyle };
         }
@@ -261,6 +264,120 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
 
     onUpdate({ ...table, rows: newRows });
     setSelectedCells(new Set());
+  };
+
+  const handleSetBulletPoint = () => {
+    if (selectedCells.size === 0) {
+      alert('请先选择要修改的单元格');
+      return;
+    }
+
+    // 检查当前选中的单元格是否已经有bullet point格式
+    const hasBulletPoint = Array.from(selectedCells).some(key => {
+      const [rowId, cellId] = key.split('-');
+      const row = table.rows.find(r => r.id === rowId);
+      const cell = row?.cells.find(c => c.id === cellId);
+      return cell?.isBulletPoint === true;
+    });
+
+    const newRows = table.rows.map(row => ({
+      ...row,
+      cells: row.cells.map(cell => {
+        const key = `${row.id}-${cell.id}`;
+        if (selectedCells.has(key)) {
+          return { ...cell, isBulletPoint: !hasBulletPoint };
+        }
+        return cell;
+      }),
+    }));
+
+    onUpdate({ ...table, rows: newRows });
+    setSelectedCells(new Set());
+  };
+
+  const handleMergeCells = () => {
+    if (selectedCells.size < 2) {
+      alert('至少需要选择2个单元格才能合并');
+      return;
+    }
+
+    // 解析选中的单元格，获取它们的行和列位置
+    const selectedCellPositions: Array<{ rowIndex: number; cellIndex: number; rowId: string; cellId: string }> = [];
+    table.rows.forEach((row, rowIndex) => {
+      row.cells.forEach((cell, cellIndex) => {
+        const key = `${row.id}-${cell.id}`;
+        if (selectedCells.has(key)) {
+          selectedCellPositions.push({ rowIndex, cellIndex, rowId: row.id, cellId: cell.id });
+        }
+      });
+    });
+
+    // 检查是否形成矩形区域
+    const rowIndices = [...new Set(selectedCellPositions.map(p => p.rowIndex))].sort((a, b) => a - b);
+    const cellIndices = [...new Set(selectedCellPositions.map(p => p.cellIndex))].sort((a, b) => a - b);
+
+    // 验证是否为矩形（所有行列组合都存在）
+    const expectedCount = rowIndices.length * cellIndices.length;
+    if (selectedCellPositions.length !== expectedCount) {
+      alert('只能合并连续的矩形区域的单元格');
+      return;
+    }
+
+    // 找到第一个单元格（左上角）作为主单元格
+    const firstRowIndex = Math.min(...rowIndices);
+    const firstCellIndex = Math.min(...cellIndices);
+
+    // 计算合并的行数和列数
+    const rowSpan = rowIndices.length;
+    const colSpan = cellIndices.length;
+
+    // 合并所有选中的单元格内容（用换行符连接）
+    const mergedContent = selectedCellPositions
+      .map(p => {
+        const cell = table.rows[p.rowIndex].cells[p.cellIndex];
+        return cell.content.trim();
+      })
+      .filter(content => content)
+      .join('\n');
+
+    // 创建新的行数组
+    const newRows = table.rows.map((row, rowIndex) => {
+      if (!rowIndices.includes(rowIndex)) {
+        return row;
+      }
+
+      const newCells: TableCell[] = [];
+
+      row.cells.forEach((cell, cellIndex) => {
+        // 如果当前单元格是被合并区域的一部分
+        const isInMergeArea = rowIndices.includes(rowIndex) && cellIndices.includes(cellIndex);
+
+        if (isInMergeArea) {
+          // 如果是第一个单元格，设置为合并单元格
+          if (rowIndex === firstRowIndex && cellIndex === firstCellIndex) {
+            newCells.push({
+              ...cell,
+              rowSpan,
+              colSpan,
+              content: mergedContent || cell.content,
+            });
+          }
+          // 其他被合并的单元格跳过（不添加到新数组中）
+        } else {
+          // 不在合并区域的单元格正常添加
+          newCells.push(cell);
+        }
+      });
+
+      return {
+        ...row,
+        cells: newCells,
+      };
+    });
+
+    onUpdate({ ...table, rows: newRows });
+    setSelectedCells(new Set());
+    alert('单元格合并成功！');
   };
 
   const cellCount = table.rows[0]?.cells.length || 0;
@@ -299,54 +416,71 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
             <form onSubmit={handleTableStyleChange}>
               <div className="form-section">
                 <h4>表格信息</h4>
-                <div className="form-group">
-                  <label>模板类型:</label>
-                  <select
-                    value={table.template || 'custom'}
-                    onChange={(e) => handleTemplateTypeChange(e.target.value as TableTemplateType)}
-                    className="template-type-select"
-                  >
-                    <option value="personal">个人信息</option>
-                    <option value="education">教育背景</option>
-                    <option value="work">工作经历</option>
-                    <option value="project">项目、科研与竞赛经历</option>
-                    <option value="activity">校园活动</option>
-                    <option value="skill">技能与荣誉</option>
-                    <option value="evaluation">自我评价</option>
-                    <option value="custom">自定义表格</option>
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>行数:</label>
-                  <input
-                    type="number"
-                    name="rowCount"
-                    min="1"
-                    defaultValue={table.rows.length}
-                    placeholder="输入行数"
-                    onBlur={(e) => {
-                      const value = parseInt(e.target.value, 10);
-                      if (!isNaN(value) && value !== table.rows.length) {
-                        handleRowCountChange(value);
-                      }
-                    }}
-                  />
-                </div>
-                <div className="form-group">
-                  <label>列数:</label>
-                  <input
-                    type="number"
-                    name="columnCount"
-                    min="1"
-                    defaultValue={cellCount}
-                    placeholder="输入列数"
-                    onBlur={(e) => {
-                      const value = parseInt(e.target.value, 10);
-                      if (!isNaN(value) && value !== cellCount) {
-                        handleColumnCountChange(value);
-                      }
-                    }}
-                  />
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>表格名称:</label>
+                    <input
+                      type="text"
+                      name="tableName"
+                      defaultValue={table.customName || (table.template ? getTableTemplateName(table.template as TableTemplateType) : '自定义表格')}
+                      placeholder="表格名称"
+                      onBlur={(e) => {
+                        const newName = e.target.value.trim();
+                        if (newName !== table.customName) {
+                          onUpdate({ ...table, customName: newName || undefined });
+                        }
+                      }}
+                    />
+                  </div>
+                  <div className="form-group-inline">
+                    <label>模板类型:</label>
+                    <select
+                      value={table.template || 'custom'}
+                      onChange={(e) => handleTemplateTypeChange(e.target.value as TableTemplateType)}
+                      className="template-type-select"
+                    >
+                      <option value="personal">个人信息</option>
+                      <option value="education">教育背景</option>
+                      <option value="work">工作经历</option>
+                      <option value="project">项目、科研与竞赛经历</option>
+                      <option value="activity">校园活动</option>
+                      <option value="skill">技能与荣誉</option>
+                      <option value="evaluation">自我评价</option>
+                      <option value="custom">自定义表格</option>
+                    </select>
+                  </div>
+                  <div className="form-group-inline">
+                    <label>行数:</label>
+                    <input
+                      type="number"
+                      name="rowCount"
+                      min="1"
+                      defaultValue={table.rows.length}
+                      placeholder="行数"
+                      onBlur={(e) => {
+                        const value = parseInt(e.target.value, 10);
+                        if (!isNaN(value) && value !== table.rows.length) {
+                          handleRowCountChange(value);
+                        }
+                      }}
+                    />
+                  </div>
+                  <div className="form-group-inline">
+                    <label>列数:</label>
+                    <input
+                      type="number"
+                      name="columnCount"
+                      min="1"
+                      defaultValue={cellCount}
+                      placeholder="列数"
+                      onBlur={(e) => {
+                        const value = parseInt(e.target.value, 10);
+                        if (!isNaN(value) && value !== cellCount) {
+                          handleColumnCountChange(value);
+                        }
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
 
@@ -363,22 +497,14 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
                 </div>
 
                 <div className="form-group">
-                  <label>边框宽度:</label>
-                  <input
-                    type="text"
-                    name="borderWidth"
-                    defaultValue={table.style?.borderWidth || '1px'}
-                    placeholder="1px"
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>边框颜色:</label>
-                  <input
-                    type="color"
-                    name="borderColor"
-                    defaultValue={table.style?.borderColor || '#000000'}
-                  />
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      name="showBorder"
+                      defaultChecked={table.style?.showBorder !== false}
+                    />
+                    <span>显示边框</span>
+                  </label>
                 </div>
 
                 <div className="form-actions">
@@ -404,31 +530,48 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
                 <p className="help-text">点击单元格来选择，可多选</p>
                 <div className="cell-selector">
                   <div className="table-preview">
-                    <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+                    <table style={{ borderCollapse: 'collapse', width: '100%', border: '1px solid #ccc' }}>
                       <tbody>
-                        {table.rows.map((row, rowIndex) => (
-                          <tr key={row.id}>
-                            {row.cells.map((cell, cellIndex) => {
-                              const key = `${row.id}-${cell.id}`;
-                              const isSelected = selectedCells.has(key);
-                              return (
-                                <td
-                                  key={cell.id}
-                                  className={isSelected ? 'selected' : ''}
-                                  onClick={() => toggleCellSelection(row.id, cell.id)}
-                                  style={{
-                                    border: '1px solid #ccc',
-                                    padding: '8px',
-                                    cursor: 'pointer',
-                                    backgroundColor: isSelected ? '#e3f2fd' : 'white',
-                                  }}
-                                >
-                                  {cell.content || `(${rowIndex + 1}, ${cellIndex + 1})`}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        ))}
+                        {table.rows.map((row, rowIndex) => {
+                          let cellIndexOffset = 0;
+                          return (
+                            <tr key={row.id}>
+                              {row.cells.map((cell, cellIndex) => {
+                                // 如果单元格被其他单元格合并（通过rowSpan），跳过渲染
+                                if (cellIndex < cellIndexOffset) {
+                                  return null;
+                                }
+
+                                const actualCellIndex = cellIndex;
+                                const key = `${row.id}-${cell.id}`;
+                                const isSelected = selectedCells.has(key);
+                                
+                                // 更新偏移量（处理colSpan）
+                                if (cell.colSpan && cell.colSpan > 1) {
+                                  cellIndexOffset += cell.colSpan - 1;
+                                }
+
+                                return (
+                                  <td
+                                    key={cell.id}
+                                    className={isSelected ? 'selected' : ''}
+                                    onClick={() => toggleCellSelection(row.id, cell.id)}
+                                    rowSpan={cell.rowSpan}
+                                    colSpan={cell.colSpan}
+                                    style={{
+                                      border: '1px solid #ccc',
+                                      padding: '8px',
+                                      cursor: 'pointer',
+                                      backgroundColor: isSelected ? '#e3f2fd' : 'white',
+                                    }}
+                                  >
+                                    {cell.content || `(${rowIndex + 1}, ${actualCellIndex + 1})`}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -436,52 +579,98 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
                     <p className="selection-info">已选择 {selectedCells.size} 个单元格</p>
                   )}
                 </div>
+                <button
+                      style={{
+                        marginTop: '10px',
+                      }}
+                      type="button"
+                      onClick={handleMergeCells}
+                      className="merge-cells-btn"
+                      disabled={selectedCells.size < 2}
+                    >
+                      合并单元格
+                </button>
+                <button
+                      type="button"
+                      onClick={handleSetBulletPoint}
+                      className="bullet-point-btn"
+                    >
+                      设置为项目符号
+                    </button>
               </div>
 
               {selectedCells.size > 0 && (
                 <form onSubmit={handleCellsStyleChange} className="form-section">
                   <h4>单元格样式</h4>
-                  <div className="form-group">
-                    <label>字体大小:</label>
-                    <input
-                      type="text"
-                      name="fontSize"
-                      placeholder="14px (留空保持原样)"
-                    />
+                  <div className="form-group-row">
+                    <div className="form-group-inline">
+                      <label>字体大小:</label>
+                      <input
+                        type="text"
+                        name="fontSize"
+                        placeholder="14px (留空保持原样)"
+                      />
+                    </div>
+                    <div className="form-group-inline">
+                      <label>字体粗细:</label>
+                      <select name="fontWeight">
+                        <option value="">保持原样</option>
+                        <option value="normal">正常</option>
+                        <option value="bold">粗体</option>
+                        <option value="lighter">细体</option>
+                      </select>
+                    </div>
+                    <div className="form-group-inline">
+                      <label>文字颜色:</label>
+                      <input
+                        type="color"
+                        name="color"
+                        defaultValue="#000000"
+                      />
+                    </div>
                   </div>
 
-                  <div className="form-group">
-                    <label>文字对齐:</label>
-                    <select name="textAlign">
-                      <option value="">保持原样</option>
-                      <option value="left">左对齐</option>
-                      <option value="center">居中</option>
-                      <option value="right">右对齐</option>
-                      <option value="justify">两端对齐</option>
-                    </select>
-                  </div>
-
-                  <div className="form-group">
-                    <label>字体粗细:</label>
-                    <select name="fontWeight">
-                      <option value="">保持原样</option>
-                      <option value="normal">正常</option>
-                      <option value="bold">粗体</option>
-                      <option value="lighter">细体</option>
-                    </select>
-                  </div>
-
-                  <div className="form-group">
-                    <label>文字颜色:</label>
-                    <input
-                      type="color"
-                      name="color"
-                      defaultValue="#000000"
-                    />
+                  <div className="form-group-row">
+                    <div className="form-group-inline">
+                      <label>段前高度:</label>
+                      <input
+                        type="text"
+                        name="marginTop"
+                        placeholder="0px (留空保持原样)"
+                      />
+                    </div>
+                    <div className="form-group-inline">
+                      <label>段后高度:</label>
+                      <input
+                        type="text"
+                        name="marginBottom"
+                        placeholder="0px (留空保持原样)"
+                      />
+                    </div>
+                    <div className="form-group-inline">
+                      <label>文字对齐:</label>
+                      <select name="textAlign">
+                        <option value="">保持原样</option>
+                        <option value="left">左对齐</option>
+                        <option value="center">居中</option>
+                        <option value="right">右对齐</option>
+                        <option value="justify">两端对齐</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="form-actions">
+                    {table.template && table.template !== 'custom' && (
+                      <button
+                        type="button"
+                        onClick={handleSaveToTemplate}
+                        className="save-template-btn"
+                      >
+                        保存到现有样式（{getTableTemplateName(table.template as TableTemplateType)}）
+                      </button>
+                    )}
                     <button type="submit">应用样式</button>
+
                     <button type="button" onClick={() => setSelectedCells(new Set())}>
                       清除选择
                     </button>
@@ -496,44 +685,82 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
               <div className="form-section">
                 <h4>编辑表格内容</h4>
                 <p className="help-text">点击单元格直接编辑内容</p>
+                {table.template && table.template !== 'custom' && (
+                  <div className="form-actions" style={{ marginBottom: '15px', justifyContent: 'flex-start' }}>
+                    <button
+                      type="button"
+                      onClick={handleSaveToTemplate}
+                      className="save-template-btn"
+                    >
+                      保存到现有样式（{getTableTemplateName(table.template as TableTemplateType)}）
+                    </button>
+                  </div>
+                )}
                 <div className="cell-selector">
                   <div className="table-preview">
-                    <table style={{ borderCollapse: 'collapse', width: '100%' }}>
+                    <table style={{ borderCollapse: 'collapse', width: '100%', border: '1px solid #ccc' }}>
                       <tbody>
                         {table.rows.map((row, rowIndex) => (
                           <tr key={row.id}>
                             {row.cells.map((cell, cellIndex) => (
                               <td
                                 key={cell.id}
-                                style={{
-                                  border: `${table.style?.borderWidth || '1px'} solid ${
-                                    table.style?.borderColor || '#000000'
-                                  }`,
-                                  padding: '8px',
-                                  verticalAlign: 'top',
-                                }}
-                              >
-                                <textarea
-                                  className="cell-content-editor"
-                                  value={cell.content}
-                                  onChange={(e) =>
-                                    handleCellContentChange(row.id, cell.id, e.target.value)
-                                  }
-                                  placeholder={`行${rowIndex + 1}, 列${cellIndex + 1}`}
                                   style={{
-                                    width: '100%',
-                                    minHeight: '60px',
-                                    border: 'none',
-                                    outline: 'none',
-                                    resize: 'vertical',
-                                    fontSize: cell.style?.fontSize || '14px',
-                                    fontFamily: cell.style?.fontFamily || 'inherit',
-                                    color: cell.style?.color || '#000',
-                                    textAlign: cell.style?.textAlign || 'left',
-                                    fontWeight: cell.style?.fontWeight || 'normal',
-                                    padding: '4px',
+                                    border: '1px solid #ccc',
+                                    padding: '8px',
+                                    verticalAlign: 'top',
                                   }}
-                                />
+                              >
+                                {cell.isBulletPoint ? (
+                                  <textarea
+                                    className="cell-content-editor"
+                                    value={cell.content}
+                                    onChange={(e) =>
+                                      handleCellContentChange(row.id, cell.id, e.target.value)
+                                    }
+                                    placeholder={`行${rowIndex + 1}, 列${cellIndex + 1}（项目符号格式，每行一个项目）`}
+                                    style={{
+                                      width: '100%',
+                                      minHeight: '60px',
+                                      border: 'none',
+                                      outline: 'none',
+                                      resize: 'vertical',
+                                      fontSize: cell.style?.fontSize || '14px',
+                                      fontFamily: cell.style?.fontFamily || 'inherit',
+                                      color: cell.style?.color || '#000',
+                                      textAlign: cell.style?.textAlign || 'left',
+                                      fontWeight: cell.style?.fontWeight || 'normal',
+                                      marginTop: cell.style?.marginTop,
+                                      marginBottom: cell.style?.marginBottom,
+                                      padding: '4px',
+                                      paddingLeft: '20px',
+                                    }}
+                                  />
+                                ) : (
+                                  <textarea
+                                    className="cell-content-editor"
+                                    value={cell.content}
+                                    onChange={(e) =>
+                                      handleCellContentChange(row.id, cell.id, e.target.value)
+                                    }
+                                    placeholder={`行${rowIndex + 1}, 列${cellIndex + 1}`}
+                                    style={{
+                                      width: '100%',
+                                      minHeight: '60px',
+                                      border: 'none',
+                                      outline: 'none',
+                                      resize: 'vertical',
+                                      fontSize: cell.style?.fontSize || '14px',
+                                      fontFamily: cell.style?.fontFamily || 'inherit',
+                                      color: cell.style?.color || '#000',
+                                      textAlign: cell.style?.textAlign || 'left',
+                                      fontWeight: cell.style?.fontWeight || 'normal',
+                                      marginTop: cell.style?.marginTop,
+                                      marginBottom: cell.style?.marginBottom,
+                                      padding: '4px',
+                                    }}
+                                  />
+                                )}
                               </td>
                             ))}
                           </tr>

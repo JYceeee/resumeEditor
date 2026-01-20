@@ -7,6 +7,10 @@ export interface TextStyle {
   lineHeight?: string;
   letterSpacing?: string;
   textDecoration?: 'none' | 'underline' | 'line-through';
+  marginTop?: string; // 段前间距
+  marginBottom?: string; // 段后间距
+  textIndent?: string; // 首行缩进
+  padding?: string; // 内边距
 }
 
 export interface TextBlock {
@@ -14,6 +18,7 @@ export interface TextBlock {
   content: string;
   style: TextStyle;
   blockType: 'paragraph' | 'heading1' | 'heading2' | 'heading3' | 'list' | 'table';
+  customName?: string; // 自定义名称
 }
 
 export interface StylePreset {
@@ -29,7 +34,11 @@ export interface TableCell {
   content: string;
   rowSpan?: number;
   colSpan?: number;
-  style?: TextStyle;
+  isBulletPoint?: boolean; // 是否为bullet point格式
+  style?: TextStyle & {
+    marginTop?: string; // 段前高度
+    marginBottom?: string; // 段后高度
+  };
 }
 
 export interface TableRow {
@@ -41,15 +50,21 @@ export interface Table {
   id: string;
   rows: TableRow[];
   template?: string; // 表格模板类型：'personal' | 'education' | 'work' | 'project' | 'activity' | 'skill' | 'evaluation' | 'custom'
+  customName?: string; // 自定义名称
   style?: {
     width?: string;
-    borderWidth?: string;
-    borderColor?: string;
+    showBorder?: boolean; // 是否显示边框
   };
 }
 
 export interface Divider {
   id: string;
+  text?: string; // 分割线上方的文本
+  textStyle?: TextStyle; // 文本样式
+  stylePreset?: string; // 使用的样式预设ID
+  customName?: string; // 自定义名称
+  table?: Table; // 分割线下方的表格（保留用于向后兼容）
+  blocks?: (TextBlock | Table)[]; // 分割线下方的模块列表
   style?: {
     height?: string;
     color?: string;
@@ -57,6 +72,21 @@ export interface Divider {
     marginTop?: string;
     marginBottom?: string;
   };
+}
+
+export interface DividerStylePreset {
+  id: string;
+  name: string;
+  text?: string;
+  textStyle?: TextStyle;
+  style?: {
+    height?: string;
+    color?: string;
+    width?: string;
+    marginTop?: string;
+    marginBottom?: string;
+  };
+  isDefault?: boolean;
 }
 
 export interface Resume {

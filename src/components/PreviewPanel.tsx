@@ -19,17 +19,49 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks }) => {
 
   const renderDivider = (divider: Divider) => {
     return (
-      <hr
-        key={divider.id}
-        style={{
-          height: divider.style?.height || '2px',
-          backgroundColor: divider.style?.color || '#000000',
-          border: 'none',
-          width: divider.style?.width || '100%',
-          marginTop: divider.style?.marginTop || '10px',
-          marginBottom: divider.style?.marginBottom || '10px',
-        }}
-      />
+      <div key={divider.id} className="preview-divider">
+        {divider.text && (
+          <div
+            className="divider-text-preview"
+            style={{
+              fontSize: divider.textStyle?.fontSize || '14px',
+              fontWeight: divider.textStyle?.fontWeight || 'normal',
+              fontFamily: divider.textStyle?.fontFamily || 'Arial, sans-serif',
+              color: divider.textStyle?.color || '#000000',
+              textAlign: divider.textStyle?.textAlign || 'center',
+              marginBottom: '8px',
+            }}
+          >
+            {divider.text}
+          </div>
+        )}
+        <hr
+          style={{
+            height: divider.style?.height || '2px',
+            backgroundColor: divider.style?.color || '#000000',
+            border: 'none',
+            width: divider.style?.width || '100%',
+            marginTop: divider.style?.marginTop || '10px',
+            marginBottom: divider.style?.marginBottom || '10px',
+          }}
+        />
+        {divider.blocks && divider.blocks.length > 0 && (
+          <div className="preview-divider-blocks">
+            {divider.blocks.map((block) => {
+              if ('rows' in block) {
+                return renderTable(block);
+              } else {
+                return renderTextBlock(block);
+              }
+            })}
+          </div>
+        )}
+        {divider.table && !divider.blocks && (
+          <div className="preview-divider-table">
+            {renderTable(divider.table)}
+          </div>
+        )}
+      </div>
     );
   };
 
@@ -48,7 +80,10 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks }) => {
       lineHeight: block.style.lineHeight,
       letterSpacing: block.style.letterSpacing,
       textDecoration: block.style.textDecoration,
-      marginBottom: '16px',
+      marginTop: block.style.marginTop || '0px',
+      marginBottom: block.style.marginBottom || '16px',
+      textIndent: block.style.textIndent,
+      padding: block.style.padding,
     };
 
     if (block.blockType === 'list') {
@@ -70,34 +105,85 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks }) => {
   };
 
   const renderTable = (table: Table) => {
+    const showBorder = table.style?.showBorder !== false;
     return (
       <div key={table.id} className="preview-table-container" style={{ marginBottom: '16px' }}>
         <table
           style={{
             width: table.style?.width || '100%',
             borderCollapse: 'collapse',
-            border: `${table.style?.borderWidth || '1px'} solid ${table.style?.borderColor || '#000000'}`,
+            border: showBorder ? '1px solid #000000' : 'none',
+            tableLayout: 'auto',
           }}
         >
           <tbody>
-            {table.rows.map((row) => (
-              <tr key={row.id}>
-                {row.cells.map((cell) => (
-                  <td
-                    key={cell.id}
-                    style={{
-                      border: `${table.style?.borderWidth || '1px'} solid ${
-                        table.style?.borderColor || '#000000'
-                      }`,
-                      padding: '8px',
-                      verticalAlign: 'top',
-                    }}
-                  >
-                    {cell.content || '\u00A0'}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {table.rows.map((row, rowIndex) => {
+              let cellIndexOffset = 0;
+              const rowSpans: number[] = [];
+              
+              return (
+                <tr key={row.id}>
+                  {row.cells.map((cell, cellIndex) => {
+                    // 如果单元格被其他行的rowSpan覆盖，跳过
+                    if (cellIndex < cellIndexOffset) {
+                      // 检查是否这一列还在rowSpan范围内
+                      for (let i = cellIndexOffset; i > 0; i--) {
+                        if (rowSpans[cellIndex] && rowSpans[cellIndex] > 1) {
+                          rowSpans[cellIndex]--;
+                          return null;
+                        }
+                      }
+                      return null;
+                    }
+
+                    // 如果单元格有colSpan，更新偏移量
+                    if (cell.colSpan && cell.colSpan > 1) {
+                      cellIndexOffset += cell.colSpan - 1;
+                      // 为colSpan范围内的所有列设置rowSpan
+                      for (let i = 0; i < cell.colSpan; i++) {
+                        rowSpans[cellIndex + i] = cell.rowSpan || 1;
+                      }
+                    } else {
+                      rowSpans[cellIndex] = cell.rowSpan || 1;
+                    }
+
+                    return (
+                      <td
+                        key={cell.id}
+                        rowSpan={cell.rowSpan}
+                        colSpan={cell.colSpan}
+                        style={{
+                          border: showBorder ? '1px solid #000000' : 'none',
+                          padding: '8px',
+                          verticalAlign: 'top',
+                          fontSize: cell.style?.fontSize,
+                          fontWeight: cell.style?.fontWeight,
+                          fontFamily: cell.style?.fontFamily,
+                          color: cell.style?.color,
+                          textAlign: cell.style?.textAlign,
+                          marginTop: cell.style?.marginTop,
+                          marginBottom: cell.style?.marginBottom,
+                        }}
+                      >
+                        {cell.isBulletPoint ? (
+                          <ul style={{ margin: 0, paddingLeft: '20px', listStyleType: 'disc' }}>
+                            {cell.content.split('\n').filter(line => line.trim()).map((line, index) => (
+                              <li key={index} style={{ marginBottom: '4px' }}>
+                                {line.trim()}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <div style={{ whiteSpace: 'pre-wrap' }}>
+                            {cell.content || '\u00A0'}
+                          </div>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

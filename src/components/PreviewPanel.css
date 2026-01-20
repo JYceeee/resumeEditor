@@ -75,3 +75,13 @@ table {
   margin-bottom: 16px;
 }
 
+.preview-divider {
+  margin-bottom: 16px;
+  width: 100%;
+}
+
+.divider-text-preview {
+  word-wrap: break-word;
+  margin-bottom: 8px;
+}
+

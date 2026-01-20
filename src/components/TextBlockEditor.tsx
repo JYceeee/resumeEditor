@@ -6,15 +6,32 @@ interface TextBlockEditorProps {
   block: TextBlock;
   stylePresets: StylePreset[];
   onUpdate: (block: TextBlock) => void;
+  onOpenStyleEditor?: () => void;
+  hideHeader?: boolean;
 }
+
+const getBlockTypeName = (blockType: string): string => {
+  const names: Record<string, string> = {
+    paragraph: '段落',
+    heading1: '标题1',
+    heading2: '标题2',
+    heading3: '标题3',
+    list: '列表',
+  };
+  return names[blockType] || blockType;
+};
 
 export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
   block,
   stylePresets,
   onUpdate,
+  onOpenStyleEditor,
+  hideHeader = false,
 }) => {
   const [showStyleModal, setShowStyleModal] = useState(false);
   const [localContent, setLocalContent] = useState(block.content);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [editingName, setEditingName] = useState(block.customName || '');
 
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const newContent = e.target.value;
@@ -35,6 +52,10 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
       lineHeight: formData.get('lineHeight') as string || block.style.lineHeight,
       letterSpacing: formData.get('letterSpacing') as string || block.style.letterSpacing,
       textDecoration: (formData.get('textDecoration') as any) || block.style.textDecoration,
+      marginTop: formData.get('marginTop') as string || block.style.marginTop,
+      marginBottom: formData.get('marginBottom') as string || block.style.marginBottom,
+      textIndent: formData.get('textIndent') as string || block.style.textIndent,
+      padding: formData.get('padding') as string || block.style.padding,
     };
 
     const blockType = (formData.get('blockType') as any) || block.blockType;
@@ -56,18 +77,66 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
     setShowStyleModal(false);
   };
 
+  const handleNameDoubleClick = () => {
+    setIsEditingName(true);
+    setEditingName(block.customName || '');
+  };
+
+  const handleNameBlur = () => {
+    setIsEditingName(false);
+    onUpdate({ ...block, customName: editingName.trim() || undefined });
+  };
+
+  const handleNameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      handleNameBlur();
+    } else if (e.key === 'Escape') {
+      setIsEditingName(false);
+      setEditingName(block.customName || '');
+    }
+  };
+
+  const displayName = block.customName || getBlockTypeName(block.blockType);
+
+  React.useEffect(() => {
+    if (onOpenStyleEditor) {
+      // Store the callback so we can trigger it from parent
+      (window as any)[`openStyleEditor_${block.id}`] = () => setShowStyleModal(true);
+    }
+  }, [block.id, onOpenStyleEditor]);
+
   return (
     <div className="text-block-editor">
-      <div className="block-header">
-        <span className="block-type-label">{block.blockType}</span>
-        <button
-          className="style-btn"
-          onClick={() => setShowStyleModal(true)}
-          title="编辑格式"
-        >
-          ⓘ
-        </button>
-      </div>
+      {!hideHeader && (
+        <div className="block-header">
+          {isEditingName ? (
+            <input
+              type="text"
+              className="block-name-input"
+              value={editingName}
+              onChange={(e) => setEditingName(e.target.value)}
+              onBlur={handleNameBlur}
+              onKeyDown={handleNameKeyDown}
+              autoFocus
+            />
+          ) : (
+            <span
+              className="block-type-label"
+              onDoubleClick={handleNameDoubleClick}
+              title="双击重命名"
+            >
+              {displayName}
+            </span>
+          )}
+          <button
+            className="style-btn"
+            onClick={() => setShowStyleModal(true)}
+            title="编辑格式"
+          >
+            ⓘ
+          </button>
+        </div>
+      )}
 
       <textarea
         className="content-input"
@@ -83,6 +152,10 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
           lineHeight: block.style.lineHeight,
           letterSpacing: block.style.letterSpacing,
           textDecoration: block.style.textDecoration,
+          marginTop: block.style.marginTop,
+          marginBottom: block.style.marginBottom,
+          textIndent: block.style.textIndent,
+          padding: block.style.padding,
         }}
       />
 
@@ -194,6 +267,50 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
                   <option value="underline">下划线</option>
                   <option value="line-through">删除线</option>
                 </select>
+              </div>
+
+              <div className="form-section">
+                <h4>段落设置</h4>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>段前间距:</label>
+                    <input
+                      type="text"
+                      name="marginTop"
+                      defaultValue={block.style.marginTop || '0px'}
+                      placeholder="0px"
+                    />
+                  </div>
+                  <div className="form-group-inline">
+                    <label>段后间距:</label>
+                    <input
+                      type="text"
+                      name="marginBottom"
+                      defaultValue={block.style.marginBottom || '0px'}
+                      placeholder="0px"
+                    />
+                  </div>
+                </div>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>首行缩进:</label>
+                    <input
+                      type="text"
+                      name="textIndent"
+                      defaultValue={block.style.textIndent || '0px'}
+                      placeholder="0px 或 2em"
+                    />
+                  </div>
+                  <div className="form-group-inline">
+                    <label>内边距:</label>
+                    <input
+                      type="text"
+                      name="padding"
+                      defaultValue={block.style.padding || '0px'}
+                      placeholder="0px 或 10px"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="form-actions">

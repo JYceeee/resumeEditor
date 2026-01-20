@@ -1,10 +1,42 @@
-import React, { useState } from 'react';
-import { TextBlock, StylePreset, Table, Divider } from '../types';
+import React, { useState, useEffect } from 'react';
+import { TextBlock, StylePreset, Table, Divider, DividerStylePreset } from '../types';
 import { TextBlockEditor } from './TextBlockEditor';
 import { TableEditor } from './TableEditor';
 import { DividerEditor } from './DividerEditor';
-import { tableTemplates, TableTemplateType } from '../utils/tableTemplates';
+import { TableStyleEditor } from './TableStyleEditor';
+import { tableTemplates, TableTemplateType, getTableTemplateName } from '../utils/tableTemplates';
+import { storage } from '../utils/storage';
 import './EditorPanel.css';
+
+const getBlockTypeName = (blockType: string): string => {
+  const names: Record<string, string> = {
+    paragraph: '段落',
+    heading1: '标题1',
+    heading2: '标题2',
+    heading3: '标题3',
+    list: '列表',
+  };
+  return names[blockType] || blockType;
+};
+
+const getBlockDisplayName = (block: TextBlock | Table | Divider): string => {
+  if ('rows' in block) {
+    // Table
+    if (block.customName) {
+      return `表格 (${block.customName})`;
+    }
+    if (block.template) {
+      return `表格 (${getTableTemplateName(block.template as TableTemplateType)})`;
+    }
+    return '表格';
+  } else if ('style' in block && block.style && 'height' in block.style) {
+    // Divider
+    return block.customName || '分割线';
+  } else {
+    // TextBlock
+    return (block as TextBlock).customName || getBlockTypeName((block as TextBlock).blockType);
+  }
+};
 
 interface EditorPanelProps {
   blocks: (TextBlock | Table | Divider)[];
@@ -18,15 +50,110 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onBlocksChange,
 }) => {
   const [showAddMenu, setShowAddMenu] = useState<number | null>(null);
+  const [editingTable, setEditingTable] = useState<Table | null>(null);
+  const [showDividerTemplateDialog, setShowDividerTemplateDialog] = useState<number | null>(null);
+  const [dividerStylePresets, setDividerStylePresets] = useState<DividerStylePreset[]>([]);
+  const [editingBlockName, setEditingBlockName] = useState<string | null>(null);
+  const [editingBlockNameValue, setEditingBlockNameValue] = useState<string>('');
+
+  const handleBlockNameDoubleClick = (blockId: string) => {
+    const block = blocks.find(b => b.id === blockId);
+    if (block) {
+      const currentName = ('rows' in block ? (block as Table).customName :
+                          ('style' in block && block.style && 'height' in block.style ? (block as Divider).customName :
+                          (block as TextBlock).customName)) || '';
+      setEditingBlockName(blockId);
+      setEditingBlockNameValue(currentName);
+    }
+  };
+
+  const handleBlockNameBlur = (blockId: string) => {
+    const block = blocks.find(b => b.id === blockId);
+    if (block) {
+      const newName = editingBlockNameValue.trim() || undefined;
+      if ('rows' in block) {
+        const table = block as Table;
+        handleUpdateBlock(blockId, { ...table, customName: newName });
+      } else if ('style' in block && block.style && 'height' in block.style) {
+        const divider = block as Divider;
+        handleUpdateBlock(blockId, { ...divider, customName: newName });
+      } else {
+        const textBlock = block as TextBlock;
+        handleUpdateBlock(blockId, { ...textBlock, customName: newName });
+      }
+    }
+    setEditingBlockName(null);
+    setEditingBlockNameValue('');
+  };
+
+  const handleBlockNameKeyDown = (e: React.KeyboardEvent<HTMLInputElement>, blockId: string) => {
+    if (e.key === 'Enter') {
+      handleBlockNameBlur(blockId);
+    } else if (e.key === 'Escape') {
+      setEditingBlockName(null);
+      setEditingBlockNameValue('');
+    }
+  };
+
+  useEffect(() => {
+    setDividerStylePresets(storage.getDividerStylePresets());
+  }, []);
 
   const handleAddBlock = (
     index: number,
     type: 'text' | 'table' | 'divider',
     preset?: StylePreset,
-    tableTemplate?: TableTemplateType
+    tableTemplate?: TableTemplateType,
+    dividerPreset?: DividerStylePreset
   ) => {
     const newBlocks = [...blocks];
     const defaultPreset = stylePresets.find(p => p.isDefault) || stylePresets[0];
+    
+    // 检查是否是在分割线模块之后添加
+    if (index >= 0 && index < blocks.length) {
+      const previousBlock = blocks[index];
+      if ('style' in previousBlock && previousBlock.style && 'height' in previousBlock.style) {
+        // 这是在分割线模块之后添加，应该添加到分割线内部
+        const divider = previousBlock as Divider;
+        const dividerBlocks = divider.blocks || [];
+        
+        if (divider.table && dividerBlocks.length === 0) {
+          // 向后兼容：如果有 table，将其转换为 blocks 数组
+          dividerBlocks.push(divider.table);
+        }
+        
+        let newBlock: TextBlock | Table;
+        if (type === 'text') {
+          newBlock = {
+            id: `block-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
+            content: '',
+            style: preset?.style || defaultPreset.style,
+            blockType: preset?.blockType || 'paragraph',
+          };
+        } else if (type === 'table') {
+          const templateType = tableTemplate || 'custom';
+          newBlock = tableTemplates[templateType]();
+        } else {
+          // 不能将分割线添加到分割线内部
+          return;
+        }
+        
+        // 添加到分割线内的最后一个位置
+        const updatedDivider: Divider = {
+          ...divider,
+          blocks: [...dividerBlocks, newBlock],
+          table: undefined, // 清空旧的 table，使用 blocks 数组
+        };
+        newBlocks[index] = updatedDivider;
+        onBlocksChange(newBlocks);
+        setShowAddMenu(null);
+        setShowDividerTemplateDialog(null);
+        return;
+      }
+    }
+    
+    // 确定插入位置：如果 index 为 -1（从顶部按钮添加），则添加到最后；否则在指定位置之后添加
+    const insertIndex = index === -1 ? newBlocks.length : index + 1;
 
     if (type === 'text') {
       const newBlock: TextBlock = {
@@ -35,27 +162,67 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
         style: preset?.style || defaultPreset.style,
         blockType: preset?.blockType || 'paragraph',
       };
-      newBlocks.splice(index + 1, 0, newBlock);
+      newBlocks.splice(insertIndex, 0, newBlock);
     } else if (type === 'table') {
       const templateType = tableTemplate || 'custom';
       const newTable = tableTemplates[templateType]();
-      newBlocks.splice(index + 1, 0, newTable);
+      newBlocks.splice(insertIndex, 0, newTable);
     } else if (type === 'divider') {
-      const newDivider: Divider = {
-        id: `divider-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`,
-        style: {
-          height: '2px',
-          color: '#000000',
-          width: '100%',
-          marginTop: '10px',
-          marginBottom: '10px',
-        },
-      };
-      newBlocks.splice(index + 1, 0, newDivider);
+      const dividerId = `divider-${Date.now()}-${Math.random().toString(36).substring(2, 11)}`;
+      let newDivider: Divider;
+
+      if (dividerPreset) {
+        // 使用选中的模板
+        newDivider = {
+          id: dividerId,
+          text: dividerPreset.text,
+          textStyle: dividerPreset.textStyle,
+          style: dividerPreset.style || {
+            height: '2px',
+            color: '#000000',
+            width: '100%',
+            marginTop: '10px',
+            marginBottom: '10px',
+          },
+          stylePreset: dividerPreset.id,
+        };
+      } else {
+        // 使用默认样式
+        const defaultPreset = dividerStylePresets.find(p => p.isDefault) || dividerStylePresets[0];
+        if (defaultPreset) {
+          newDivider = {
+            id: dividerId,
+            text: defaultPreset.text,
+            textStyle: defaultPreset.textStyle,
+            style: defaultPreset.style || {
+              height: '2px',
+              color: '#000000',
+              width: '100%',
+              marginTop: '10px',
+              marginBottom: '10px',
+            },
+            stylePreset: defaultPreset.id,
+          };
+        } else {
+          newDivider = {
+            id: dividerId,
+            style: {
+              height: '2px',
+              color: '#000000',
+              width: '100%',
+              marginTop: '10px',
+              marginBottom: '10px',
+            },
+          };
+        }
+      }
+
+      newBlocks.splice(insertIndex, 0, newDivider);
     }
 
     onBlocksChange(newBlocks);
     setShowAddMenu(null);
+    setShowDividerTemplateDialog(null);
   };
 
   const handleUpdateBlock = (id: string, block: TextBlock | Table | Divider) => {
@@ -68,7 +235,44 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
     onBlocksChange(newBlocks);
   };
 
-  const handleMoveBlock = (id: string, direction: 'up' | 'down') => {
+  const handleMoveBlock = (id: string, direction: 'up' | 'down', dividerId?: string, dividerBlockIndex?: number) => {
+    // 如果是在分割线内部移动模块
+    if (dividerId !== undefined && dividerBlockIndex !== undefined) {
+      const dividerIndex = blocks.findIndex(b => b.id === dividerId);
+      if (dividerIndex === -1) return;
+      
+      const divider = blocks[dividerIndex] as Divider;
+      const dividerBlocks = divider.blocks || [];
+      
+      if (divider.table && dividerBlocks.length === 0) {
+        dividerBlocks.push(divider.table);
+      }
+      
+      if (
+        (direction === 'up' && dividerBlockIndex === 0) ||
+        (direction === 'down' && dividerBlockIndex === dividerBlocks.length - 1)
+      ) {
+        return;
+      }
+      
+      const newDividerBlocks = [...dividerBlocks];
+      const newBlockIndex = direction === 'up' ? dividerBlockIndex - 1 : dividerBlockIndex + 1;
+      [newDividerBlocks[dividerBlockIndex], newDividerBlocks[newBlockIndex]] = 
+        [newDividerBlocks[newBlockIndex], newDividerBlocks[dividerBlockIndex]];
+      
+      const updatedDivider: Divider = {
+        ...divider,
+        blocks: newDividerBlocks,
+        table: undefined,
+      };
+      
+      const newBlocks = [...blocks];
+      newBlocks[dividerIndex] = updatedDivider;
+      onBlocksChange(newBlocks);
+      return;
+    }
+    
+    // 在顶级模块之间移动
     const index = blocks.findIndex(b => b.id === id);
     if (
       (direction === 'up' && index === 0) ||
@@ -97,7 +301,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           </button>
           <button
             className="add-block-btn"
-            onClick={() => handleAddBlock(-1, 'divider')}
+            onClick={() => {
+              if (dividerStylePresets.length > 1) {
+                setShowDividerTemplateDialog(-1);
+              } else {
+                handleAddBlock(-1, 'divider');
+              }
+            }}
             title="添加分割线"
           >
             + 分割线
@@ -121,40 +331,91 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           blocks.map((block, index) => (
             <div key={block.id} className="block-container">
               <div className="block-controls">
-                <button
-                  className="control-btn"
-                  onClick={() => setShowAddMenu(showAddMenu === index ? null : index)}
-                  title="添加内容"
-                >
-                  +
-                </button>
-                <button
-                  className="control-btn"
-                  onClick={() => handleMoveBlock(block.id, 'up')}
-                  disabled={index === 0}
-                  title="上移"
-                >
-                  ↑
-                </button>
-                <button
-                  className="control-btn"
-                  onClick={() => handleMoveBlock(block.id, 'down')}
-                  disabled={index === blocks.length - 1}
-                  title="下移"
-                >
-                  ↓
-                </button>
-                <button
-                  className="control-btn delete"
-                  onClick={() => {
-                    if (confirm('确定要删除这个内容块吗？')) {
-                      handleDeleteBlock(block.id);
-                    }
-                  }}
-                  title="删除"
-                >
-                  ×
-                </button>
+                <div className="block-label-section">
+                  {editingBlockName === block.id ? (
+                    <input
+                      type="text"
+                      className="block-label-input"
+                      value={editingBlockNameValue}
+                      onChange={(e) => setEditingBlockNameValue(e.target.value)}
+                      onBlur={() => handleBlockNameBlur(block.id)}
+                      onKeyDown={(e) => handleBlockNameKeyDown(e, block.id)}
+                      autoFocus
+                    />
+                  ) : (
+                    <span
+                      className="block-label"
+                      onDoubleClick={() => handleBlockNameDoubleClick(block.id)}
+                      title="双击重命名"
+                    >
+                      {getBlockDisplayName(block)}
+                    </span>
+                  )}
+                  {!('rows' in block) && (
+                    <button
+                      className="style-btn"
+                      onClick={() => {
+                        if ('style' in block && block.style && 'height' in block.style) {
+                          // For divider, trigger the style modal via window function
+                          const triggerFunc = (window as any)[`openStyleEditor_${block.id}`];
+                          if (triggerFunc) triggerFunc();
+                        } else {
+                          // For text block, trigger the style modal via window function
+                          const triggerFunc = (window as any)[`openStyleEditor_${block.id}`];
+                          if (triggerFunc) triggerFunc();
+                        }
+                      }}
+                      title="编辑格式"
+                    >
+                      ⓘ
+                    </button>
+                  )}
+                  {'rows' in block && (
+                    <button
+                      className="style-btn"
+                      onClick={() => setEditingTable(block as Table)}
+                      title="编辑表格样式"
+                    >
+                      ⓘ
+                    </button>
+                  )}
+                </div>
+                <div className="block-actions">
+                  <button
+                    className="control-btn"
+                    onClick={() => setShowAddMenu(showAddMenu === index ? null : index)}
+                    title="添加内容"
+                  >
+                    +
+                  </button>
+                  <button
+                    className="control-btn"
+                    onClick={() => handleMoveBlock(block.id, 'up')}
+                    disabled={index === 0}
+                    title="上移"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    className="control-btn"
+                    onClick={() => handleMoveBlock(block.id, 'down')}
+                    disabled={index === blocks.length - 1}
+                    title="下移"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    className="control-btn delete"
+                    onClick={() => {
+                      if (confirm('确定要删除这个内容块吗？')) {
+                        handleDeleteBlock(block.id);
+                      }
+                    }}
+                    title="删除"
+                  >
+                    ×
+                  </button>
+                </div>
               </div>
 
               {showAddMenu === index && (
@@ -200,9 +461,21 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                     </button>
                   </div>
                   <div className="add-menu-section">
-                    <button onClick={() => handleAddBlock(index, 'divider')}>
-                      + 分割线
-                    </button>
+                    <strong>分割线模板:</strong>
+                    {dividerStylePresets.length > 1 ? (
+                      dividerStylePresets.map(preset => (
+                        <button
+                          key={preset.id}
+                          onClick={() => handleAddBlock(index, 'divider', undefined, undefined, preset)}
+                        >
+                          {preset.name}
+                        </button>
+                      ))
+                    ) : (
+                      <button onClick={() => handleAddBlock(index, 'divider')}>
+                        + 分割线
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -211,23 +484,81 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <TableEditor
                   table={block}
                   onUpdate={(table) => handleUpdateBlock(block.id, table)}
+                  onOpenStyleEditor={(table) => setEditingTable(table)}
+                  hideHeader={true}
                 />
               ) : 'style' in block && block.style && 'height' in block.style ? (
                 <DividerEditor
                   divider={block as Divider}
                   onUpdate={(divider) => handleUpdateBlock(block.id, divider)}
+                  hideHeader={true}
+                  stylePresets={stylePresets}
+                  onMoveBlock={(blockId, direction, dividerId, blockIndex) => {
+                    handleMoveBlock(blockId, direction, dividerId, blockIndex);
+                  }}
+                  onDeleteBlock={(dividerId, blockIndex) => {
+                    const divider = blocks.find(b => b.id === dividerId) as Divider;
+                    if (divider) {
+                      const dividerBlocks = divider.blocks || [];
+                      const newDividerBlocks = dividerBlocks.filter((_, i) => i !== blockIndex);
+                      const updatedDivider: Divider = {
+                        ...divider,
+                        blocks: newDividerBlocks.length > 0 ? newDividerBlocks : undefined,
+                        table: undefined,
+                      };
+                      handleUpdateBlock(dividerId, updatedDivider);
+                    }
+                  }}
                 />
               ) : (
                 <TextBlockEditor
                   block={block as TextBlock}
                   stylePresets={stylePresets}
                   onUpdate={(textBlock) => handleUpdateBlock(block.id, textBlock)}
+                  hideHeader={true}
                 />
               )}
             </div>
           ))
         )}
       </div>
+
+      {editingTable && (
+        <TableStyleEditor
+          table={editingTable}
+          onUpdate={(updatedTable) => {
+            handleUpdateBlock(editingTable.id, updatedTable);
+            setEditingTable(updatedTable);
+          }}
+          onClose={() => setEditingTable(null)}
+        />
+      )}
+
+      {showDividerTemplateDialog !== null && (
+        <div className="modal-overlay" onClick={() => setShowDividerTemplateDialog(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>选择分割线模板</h3>
+            <div className="preset-list">
+              {dividerStylePresets.map(preset => (
+                <button
+                  key={preset.id}
+                  className="preset-btn"
+                  onClick={() => {
+                    handleAddBlock(showDividerTemplateDialog, 'divider', undefined, undefined, preset);
+                  }}
+                >
+                  {preset.name}
+                </button>
+              ))}
+            </div>
+            <div className="form-actions">
+              <button type="button" onClick={() => setShowDividerTemplateDialog(null)}>
+                取消
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

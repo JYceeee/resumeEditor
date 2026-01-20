@@ -126,6 +126,52 @@
   font-size: 14px;
 }
 
+.form-group-row {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 15px;
+  align-items: flex-end;
+}
+
+.form-group-inline {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group-inline label {
+  display: block;
+  margin-bottom: 5px;
+  color: #555;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.form-group-inline input,
+.form-group-inline select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.form-group-inline .template-type-select {
+  width: 100%;
+}
+
+.form-group input[type="checkbox"] {
+  width: auto;
+  margin-right: 8px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
 .help-text {
   color: #7f8c8d;
   font-size: 13px;
@@ -248,6 +294,58 @@
 
 .form-actions button[type="button"]:hover {
   background-color: #7f8c8d;
+}
+
+.merge-cells-btn {
+  background-color: #9b59b6 !important;
+  color: white !important;
+}
+
+.merge-cells-btn:hover:not(:disabled) {
+  background-color: #8e44ad !important;
+}
+
+.merge-cells-btn:disabled {
+  background-color: #bdc3c7 !important;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.bullet-point-btn {
+  background-color: #f39c12 !important;
+  color: white !important;
+}
+
+.bullet-point-btn:hover {
+  background-color: #e67e22 !important;
+}
+
+.form-group input[type="color"] {
+  width: 60px;
+  height: 40px;
+  padding: 2px;
+  border: 2px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  background: none;
+}
+
+.form-group input[type="color"]:hover {
+  border-color: #3498db;
+}
+
+.form-group input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.form-group input[type="color"]::-webkit-color-swatch {
+  border: 1px solid #ccc;
+  border-radius: 3px;
+}
+
+.form-group input[type="color"]::-moz-color-swatch {
+  border: 1px solid #ccc;
+  border-radius: 3px;
 }
 
 .save-template-btn {
