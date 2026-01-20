@@ -38,6 +38,8 @@ export interface TableCell {
   style?: TextStyle & {
     marginTop?: string; // 段前高度
     marginBottom?: string; // 段后高度
+    padding?: string; // 内边距
+    lineHeight?: string; // 行高
   };
 }
 
@@ -54,6 +56,8 @@ export interface Table {
   style?: {
     width?: string;
     showBorder?: boolean; // 是否显示边框
+    marginTop?: string; // 段前间距（表格容器）
+    marginBottom?: string; // 段后间距（表格容器）
   };
 }
 

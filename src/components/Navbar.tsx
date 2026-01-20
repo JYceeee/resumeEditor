@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Resume, StylePreset, Table } from '../types';
 import { TableStyleEditor } from './TableStyleEditor';
+import { exportResumeToHTML, exportResumeToPDF } from '../utils/exportResume';
 import './Navbar.css';
 
 interface NavbarProps {
@@ -15,6 +16,7 @@ interface NavbarProps {
   onEditStylePreset: (preset: StylePreset) => void;
   onDeleteStylePreset: (id: string) => void;
   onUpdateTable: (tableId: string, table: Table) => void;
+  blockSpacing?: string;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -29,6 +31,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onEditStylePreset,
   onDeleteStylePreset,
   onUpdateTable,
+  blockSpacing = '16px',
 }) => {
   const [showResumeMenu, setShowResumeMenu] = useState(false);
   const [showStyleMenu, setShowStyleMenu] = useState(false);
@@ -36,6 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [showStyleForm, setShowStyleForm] = useState(false);
   const [editingPreset, setEditingPreset] = useState<StylePreset | null>(null);
   const [editingTable, setEditingTable] = useState<Table | null>(null);
+  const [showExportMenu, setShowExportMenu] = useState(false);
 
   const handleNewStyle = () => {
     setEditingPreset(null);
@@ -60,7 +64,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         fontFamily: formData.get('fontFamily') as string || 'Arial, sans-serif',
         color: formData.get('color') as string || '#000000',
         textAlign: (formData.get('textAlign') as any) || 'left',
-        lineHeight: formData.get('lineHeight') as string || '1.5',
+        lineHeight: formData.get('lineHeight') as string || '1',
         marginTop: formData.get('marginTop') as string || undefined,
         marginBottom: formData.get('marginBottom') as string || undefined,
         textIndent: formData.get('textIndent') as string || undefined,
@@ -131,6 +135,39 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           保存简历
         </button>
+
+        <div className="dropdown">
+          <button
+            className="nav-btn"
+            onClick={() => setShowExportMenu(!showExportMenu)}
+            disabled={!currentResume}
+            title="导出简历"
+          >
+            导出简历 ▼
+          </button>
+          {showExportMenu && currentResume && (
+            <div className="dropdown-menu">
+              <div
+                className="dropdown-item"
+                onClick={() => {
+                  exportResumeToHTML(currentResume, blockSpacing);
+                  setShowExportMenu(false);
+                }}
+              >
+                导出为HTML
+              </div>
+              <div
+                className="dropdown-item"
+                onClick={() => {
+                  exportResumeToPDF(currentResume);
+                  setShowExportMenu(false);
+                }}
+              >
+                导出为PDF
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="dropdown">
           <button
@@ -284,8 +321,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <input
                   type="text"
                   name="lineHeight"
-                  defaultValue={editingPreset?.style.lineHeight || '1.5'}
-                  placeholder="1.5"
+                  defaultValue={editingPreset?.style.lineHeight || '1'}
+                  placeholder="1"
                 />
               </div>
 

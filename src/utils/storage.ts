@@ -65,7 +65,7 @@ export const storage = {
           fontFamily: 'Arial, sans-serif',
           color: '#000000',
           textAlign: 'left',
-          lineHeight: '1.5',
+          lineHeight: '1',
         },
         isDefault: true,
       },
@@ -79,7 +79,7 @@ export const storage = {
           fontFamily: 'Arial, sans-serif',
           color: '#000000',
           textAlign: 'left',
-          lineHeight: '1.2',
+          lineHeight: '1',
         },
       },
       {
@@ -92,7 +92,7 @@ export const storage = {
           fontFamily: 'Arial, sans-serif',
           color: '#000000',
           textAlign: 'left',
-          lineHeight: '1.3',
+          lineHeight: '1',
         },
       },
       {
@@ -105,7 +105,7 @@ export const storage = {
           fontFamily: 'Arial, sans-serif',
           color: '#000000',
           textAlign: 'left',
-          lineHeight: '1.4',
+          lineHeight: '1',
         },
       },
     ];

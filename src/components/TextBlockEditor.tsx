@@ -8,6 +8,7 @@ interface TextBlockEditorProps {
   onUpdate: (block: TextBlock) => void;
   onOpenStyleEditor?: () => void;
   hideHeader?: boolean;
+  onEditStylePreset?: (preset: StylePreset) => void;
 }
 
 const getBlockTypeName = (blockType: string): string => {
@@ -27,6 +28,7 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
   onUpdate,
   onOpenStyleEditor,
   hideHeader = false,
+  onEditStylePreset,
 }) => {
   const [showStyleModal, setShowStyleModal] = useState(false);
   const [localContent, setLocalContent] = useState(block.content);
@@ -75,6 +77,48 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
       blockType: preset.blockType,
     });
     setShowStyleModal(false);
+  };
+
+  const handleSaveToPreset = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!onEditStylePreset) return;
+
+    const formData = new FormData(e.currentTarget);
+    const blockType = (formData.get('blockType') as any) || block.blockType;
+    
+    // 找到当前 blockType 对应的预设
+    const matchingPreset = stylePresets.find(p => p.blockType === blockType);
+    
+    if (!matchingPreset) {
+      alert(`找不到"${getBlockTypeName(blockType)}"对应的样式预设`);
+      return;
+    }
+
+    if (confirm(`确定要将当前样式保存到"${matchingPreset.name}"吗？`)) {
+      const newStyle = {
+        ...matchingPreset.style,
+        fontSize: formData.get('fontSize') as string || block.style.fontSize || matchingPreset.style.fontSize || '14px',
+        fontWeight: formData.get('fontWeight') as string || block.style.fontWeight || matchingPreset.style.fontWeight || 'normal',
+        fontFamily: formData.get('fontFamily') as string || block.style.fontFamily || matchingPreset.style.fontFamily || 'Arial, sans-serif',
+        color: formData.get('color') as string || block.style.color || matchingPreset.style.color || '#000000',
+        textAlign: (formData.get('textAlign') as any) || block.style.textAlign || matchingPreset.style.textAlign || 'left',
+        lineHeight: formData.get('lineHeight') as string || block.style.lineHeight || matchingPreset.style.lineHeight || '1',
+        letterSpacing: formData.get('letterSpacing') as string || block.style.letterSpacing || matchingPreset.style.letterSpacing,
+        textDecoration: (formData.get('textDecoration') as any) || block.style.textDecoration || matchingPreset.style.textDecoration || 'none',
+        marginTop: formData.get('marginTop') as string || block.style.marginTop || matchingPreset.style.marginTop,
+        marginBottom: formData.get('marginBottom') as string || block.style.marginBottom || matchingPreset.style.marginBottom,
+        textIndent: formData.get('textIndent') as string || block.style.textIndent || matchingPreset.style.textIndent,
+        padding: formData.get('padding') as string || block.style.padding || matchingPreset.style.padding,
+      };
+
+      const updatedPreset: StylePreset = {
+        ...matchingPreset,
+        style: newStyle,
+      };
+
+      onEditStylePreset(updatedPreset);
+      alert(`已成功保存到"${matchingPreset.name}"！`);
+    }
   };
 
   const handleNameDoubleClick = () => {
@@ -245,8 +289,8 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
                 <input
                   type="text"
                   name="lineHeight"
-                  defaultValue={block.style.lineHeight || '1.5'}
-                  placeholder="1.5"
+                  defaultValue={block.style.lineHeight || '1'}
+                  placeholder="1"
                 />
               </div>
 
@@ -314,6 +358,20 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
               </div>
 
               <div className="form-actions">
+                {onEditStylePreset && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      const form = (e.target as HTMLButtonElement).closest('form');
+                      if (form) {
+                        handleSaveToPreset(e as any as React.FormEvent<HTMLFormElement>);
+                      }
+                    }}
+                    className="save-preset-btn"
+                  >
+                    保存到现有样式（{getBlockTypeName(block.blockType)}）
+                  </button>
+                )}
                 <button type="submit">应用</button>
                 <button type="button" onClick={() => setShowStyleModal(false)}>
                   取消

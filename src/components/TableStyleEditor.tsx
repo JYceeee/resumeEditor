@@ -208,6 +208,8 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
     const newStyle = {
       width: formData.get('width') as string || table.style?.width || '100%',
       showBorder: formData.get('showBorder') === 'on' || formData.get('showBorder') === 'true',
+      marginTop: formData.get('marginTop') as string || table.style?.marginTop,
+      marginBottom: formData.get('marginBottom') as string || table.style?.marginBottom,
     };
     onUpdate({ ...table, style: newStyle });
   };
@@ -236,6 +238,8 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
     const color = formData.get('color') as string;
     const marginTop = formData.get('marginTop') as string;
     const marginBottom = formData.get('marginBottom') as string;
+    const padding = formData.get('padding') as string;
+    const lineHeight = formData.get('lineHeight') as string;
 
     if (selectedCells.size === 0) {
       alert('请先选择要修改的单元格');
@@ -247,7 +251,7 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
       cells: row.cells.map(cell => {
         const key = `${row.id}-${cell.id}`;
         if (selectedCells.has(key)) {
-          const newStyle: TextStyle & { marginTop?: string; marginBottom?: string } = {
+          const newStyle: TextStyle & { marginTop?: string; marginBottom?: string; padding?: string; lineHeight?: string } = {
             ...cell.style,
             ...(fontSize && { fontSize }),
             ...(textAlign && { textAlign }),
@@ -255,6 +259,8 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
             ...(color && { color }),
             ...(marginTop && { marginTop }),
             ...(marginBottom && { marginBottom }),
+            ...(padding && { padding }),
+            ...(lineHeight && { lineHeight }),
           };
           return { ...cell, style: newStyle };
         }
@@ -507,6 +513,28 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
                   </label>
                 </div>
 
+                <h4 style={{ marginTop: '20px', marginBottom: '15px', color: '#2c3e50', fontSize: '16px', borderBottom: '2px solid #ecf0f1', paddingBottom: '8px' }}>表格间距</h4>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>段前间距:</label>
+                    <input
+                      type="text"
+                      name="marginTop"
+                      defaultValue={table.style?.marginTop || '0px'}
+                      placeholder="0px"
+                    />
+                  </div>
+                  <div className="form-group-inline">
+                    <label>段后间距:</label>
+                    <input
+                      type="text"
+                      name="marginBottom"
+                      defaultValue={table.style?.marginBottom || '0px'}
+                      placeholder="0px"
+                    />
+                  </div>
+                </div>
+
                 <div className="form-actions">
                   {table.template && table.template !== 'custom' && (
                     <button
@@ -659,6 +687,26 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
                     </div>
                   </div>
 
+                  <h4 style={{ marginTop: '20px', marginBottom: '15px', color: '#2c3e50', fontSize: '16px', borderBottom: '2px solid #ecf0f1', paddingBottom: '8px' }}>段落设置</h4>
+                  <div className="form-group-row">
+                    <div className="form-group-inline">
+                      <label>内边距:</label>
+                      <input
+                        type="text"
+                        name="padding"
+                        placeholder="8px (留空保持原样)"
+                      />
+                    </div>
+                    <div className="form-group-inline">
+                      <label>行高:</label>
+                      <input
+                        type="text"
+                        name="lineHeight"
+                        placeholder="1 或 24px (留空保持原样)"
+                      />
+                    </div>
+                  </div>
+
                   <div className="form-actions">
                     {table.template && table.template !== 'custom' && (
                       <button
@@ -707,7 +755,7 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
                                 key={cell.id}
                                   style={{
                                     border: '1px solid #ccc',
-                                    padding: '8px',
+                                    padding: cell.style?.padding || '8px',
                                     verticalAlign: 'top',
                                   }}
                               >
@@ -732,6 +780,7 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
                                       fontWeight: cell.style?.fontWeight || 'normal',
                                       marginTop: cell.style?.marginTop,
                                       marginBottom: cell.style?.marginBottom,
+                                      lineHeight: cell.style?.lineHeight,
                                       padding: '4px',
                                       paddingLeft: '20px',
                                     }}
@@ -757,6 +806,7 @@ export const TableStyleEditor: React.FC<TableStyleEditorProps> = ({
                                       fontWeight: cell.style?.fontWeight || 'normal',
                                       marginTop: cell.style?.marginTop,
                                       marginBottom: cell.style?.marginBottom,
+                                      lineHeight: cell.style?.lineHeight,
                                       padding: '4px',
                                     }}
                                   />

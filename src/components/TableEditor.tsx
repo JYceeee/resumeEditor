@@ -159,7 +159,7 @@ export const TableEditor: React.FC<TableEditorProps> = ({
                         colSpan={cell.colSpan}
                         style={{
                           border: '1px solid #000000',
-                          padding: '8px',
+                          padding: cell.style?.padding || '8px',
                           position: 'relative',
                         }}
                       >
@@ -177,6 +177,7 @@ export const TableEditor: React.FC<TableEditorProps> = ({
                               textAlign: cell.style?.textAlign,
                               marginTop: cell.style?.marginTop,
                               marginBottom: cell.style?.marginBottom,
+                              lineHeight: cell.style?.lineHeight,
                               listStyleType: 'disc',
                               paddingLeft: '20px',
                             }}
@@ -195,6 +196,7 @@ export const TableEditor: React.FC<TableEditorProps> = ({
                               textAlign: cell.style?.textAlign,
                               marginTop: cell.style?.marginTop,
                               marginBottom: cell.style?.marginBottom,
+                              lineHeight: cell.style?.lineHeight,
                             }}
                           />
                         )}

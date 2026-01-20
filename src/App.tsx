@@ -11,6 +11,10 @@ function App() {
   const [currentResume, setCurrentResume] = useState<Resume | null>(null);
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [stylePresets, setStylePresets] = useState<StylePreset[]>([]);
+  const [blockSpacing, setBlockSpacing] = useState<string>(() => {
+    const saved = localStorage.getItem('preview-block-spacing');
+    return saved || '16px';
+  });
 
   useEffect(() => {
     // 加载样式预设
@@ -163,6 +167,7 @@ function App() {
         onEditStylePreset={handleEditStylePreset}
         onDeleteStylePreset={handleDeleteStylePreset}
         onUpdateTable={handleUpdateTable}
+        blockSpacing={blockSpacing}
       />
       <div className="app-body">
         <div className="editor-section">
@@ -170,10 +175,12 @@ function App() {
             blocks={currentResume?.blocks || []}
             stylePresets={stylePresets}
             onBlocksChange={handleBlocksChange}
+            onBlockSpacingChange={setBlockSpacing}
+            onEditStylePreset={handleEditStylePreset}
           />
         </div>
         <div className="preview-section">
-          <PreviewPanel blocks={currentResume?.blocks || []} />
+          <PreviewPanel blocks={currentResume?.blocks || []} blockSpacing={blockSpacing} />
         </div>
       </div>
     </div>

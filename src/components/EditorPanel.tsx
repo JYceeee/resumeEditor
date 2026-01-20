@@ -42,12 +42,16 @@ interface EditorPanelProps {
   blocks: (TextBlock | Table | Divider)[];
   stylePresets: StylePreset[];
   onBlocksChange: (blocks: (TextBlock | Table | Divider)[]) => void;
+  onBlockSpacingChange?: (spacing: string) => void;
+  onEditStylePreset?: (preset: StylePreset) => void;
 }
 
 export const EditorPanel: React.FC<EditorPanelProps> = ({
   blocks,
   stylePresets,
   onBlocksChange,
+  onBlockSpacingChange,
+  onEditStylePreset,
 }) => {
   const [showAddMenu, setShowAddMenu] = useState<number | null>(null);
   const [editingTable, setEditingTable] = useState<Table | null>(null);
@@ -55,6 +59,11 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   const [dividerStylePresets, setDividerStylePresets] = useState<DividerStylePreset[]>([]);
   const [editingBlockName, setEditingBlockName] = useState<string | null>(null);
   const [editingBlockNameValue, setEditingBlockNameValue] = useState<string>('');
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [blockSpacing, setBlockSpacing] = useState<string>(() => {
+    const saved = localStorage.getItem('preview-block-spacing');
+    return saved || '16px';
+  });
 
   const handleBlockNameDoubleClick = (blockId: string) => {
     const block = blocks.find(b => b.id === blockId);
@@ -319,6 +328,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           >
             + 表格
           </button>
+          <button
+            className="settings-btn"
+            onClick={() => setShowSettingsModal(true)}
+            title="设置"
+          >
+            设置
+          </button>
         </div>
       </div>
       
@@ -492,6 +508,9 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                 <DividerEditor
                   divider={block as Divider}
                   onUpdate={(divider) => handleUpdateBlock(block.id, divider)}
+                  onOpenStyleEditor={() => {
+                    // This will trigger the useEffect in DividerEditor to set up the window function
+                  }}
                   hideHeader={true}
                   stylePresets={stylePresets}
                   onMoveBlock={(blockId, direction, dividerId, blockIndex) => {
@@ -516,7 +535,11 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
                   block={block as TextBlock}
                   stylePresets={stylePresets}
                   onUpdate={(textBlock) => handleUpdateBlock(block.id, textBlock)}
+                  onOpenStyleEditor={() => {
+                    // This will trigger the useEffect in TextBlockEditor to set up the window function
+                  }}
                   hideHeader={true}
+                  onEditStylePreset={onEditStylePreset}
                 />
               )}
             </div>
@@ -533,6 +556,44 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
           }}
           onClose={() => setEditingTable(null)}
         />
+      )}
+
+      {showSettingsModal && (
+        <div className="modal-overlay" onClick={() => setShowSettingsModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3>设置</h3>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const formData = new FormData(e.currentTarget);
+              const spacing = (formData.get('blockSpacing') as string) || '16px';
+              setBlockSpacing(spacing);
+              localStorage.setItem('preview-block-spacing', spacing);
+              if (onBlockSpacingChange) {
+                onBlockSpacingChange(spacing);
+              }
+              setShowSettingsModal(false);
+            }}>
+              <div className="form-group">
+                <label>模块间距:</label>
+                <input
+                  type="text"
+                  name="blockSpacing"
+                  defaultValue={blockSpacing}
+                  placeholder="16px"
+                />
+                <small style={{ color: '#7f8c8d', fontSize: '12px', display: 'block', marginTop: '5px' }}>
+                  设置预览器中模块之间的间距（例如：16px、10px、20px）
+                </small>
+              </div>
+              <div className="form-actions">
+                <button type="submit">保存</button>
+                <button type="button" onClick={() => setShowSettingsModal(false)}>
+                  取消
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       {showDividerTemplateDialog !== null && (

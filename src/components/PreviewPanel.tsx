@@ -4,22 +4,23 @@ import './PreviewPanel.css';
 
 interface PreviewPanelProps {
   blocks: (TextBlock | Table | Divider)[];
+  blockSpacing?: string;
 }
 
-export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks }) => {
-  const renderBlock = (block: TextBlock | Table | Divider) => {
+export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks, blockSpacing = '16px' }) => {
+  const renderBlock = (block: TextBlock | Table | Divider, blockSpacing: string) => {
     if ('rows' in block) {
-      return renderTable(block);
+      return renderTable(block, blockSpacing);
     } else if ('style' in block && 'height' in block.style) {
-      return renderDivider(block);
+      return renderDivider(block, blockSpacing);
     } else {
-      return renderTextBlock(block);
+      return renderTextBlock(block, blockSpacing);
     }
   };
 
-  const renderDivider = (divider: Divider) => {
+  const renderDivider = (divider: Divider, blockSpacing: string) => {
     return (
-      <div key={divider.id} className="preview-divider">
+      <div key={divider.id} className="preview-divider" style={{ marginBottom: blockSpacing }}>
         {divider.text && (
           <div
             className="divider-text-preview"
@@ -49,23 +50,23 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks }) => {
           <div className="preview-divider-blocks">
             {divider.blocks.map((block) => {
               if ('rows' in block) {
-                return renderTable(block);
+                return renderTable(block, blockSpacing);
               } else {
-                return renderTextBlock(block);
+                return renderTextBlock(block, blockSpacing);
               }
             })}
           </div>
         )}
         {divider.table && !divider.blocks && (
           <div className="preview-divider-table">
-            {renderTable(divider.table)}
+            {renderTable(divider.table, blockSpacing)}
           </div>
         )}
       </div>
     );
   };
 
-  const renderTextBlock = (block: TextBlock) => {
+  const renderTextBlock = (block: TextBlock, blockSpacing: string) => {
     const Tag = block.blockType === 'heading1' ? 'h1' :
                 block.blockType === 'heading2' ? 'h2' :
                 block.blockType === 'heading3' ? 'h3' :
@@ -81,7 +82,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks }) => {
       letterSpacing: block.style.letterSpacing,
       textDecoration: block.style.textDecoration,
       marginTop: block.style.marginTop || '0px',
-      marginBottom: block.style.marginBottom || '16px',
+      marginBottom: block.style.marginBottom || blockSpacing,
       textIndent: block.style.textIndent,
       padding: block.style.padding,
     };
@@ -104,16 +105,24 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks }) => {
     );
   };
 
-  const renderTable = (table: Table) => {
+  const renderTable = (table: Table, blockSpacing: string) => {
     const showBorder = table.style?.showBorder !== false;
     return (
-      <div key={table.id} className="preview-table-container" style={{ marginBottom: '16px' }}>
+      <div 
+        key={table.id} 
+        className="preview-table-container" 
+        style={{ 
+          marginTop: table.style?.marginTop || '0px',
+          marginBottom: table.style?.marginBottom || blockSpacing,
+        }}
+      >
         <table
           style={{
             width: table.style?.width || '100%',
             borderCollapse: 'collapse',
             border: showBorder ? '1px solid #000000' : 'none',
             tableLayout: 'auto',
+            padding: table.style?.padding || '0px',
           }}
         >
           <tbody>
@@ -154,7 +163,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks }) => {
                         colSpan={cell.colSpan}
                         style={{
                           border: showBorder ? '1px solid #000000' : 'none',
-                          padding: '8px',
+                          padding: cell.style?.padding || '8px',
                           verticalAlign: 'top',
                           fontSize: cell.style?.fontSize,
                           fontWeight: cell.style?.fontWeight,
@@ -163,6 +172,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks }) => {
                           textAlign: cell.style?.textAlign,
                           marginTop: cell.style?.marginTop,
                           marginBottom: cell.style?.marginBottom,
+                          lineHeight: cell.style?.lineHeight,
                         }}
                       >
                         {cell.isBulletPoint ? (
@@ -202,7 +212,7 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks }) => {
               <p>在左侧编辑区添加内容以查看预览</p>
             </div>
           ) : (
-            blocks.map((block) => renderBlock(block))
+            blocks.map((block) => renderBlock(block, blockSpacing))
           )}
         </div>
       </div>
