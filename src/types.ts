@@ -93,10 +93,22 @@ export interface DividerStylePreset {
   isDefault?: boolean;
 }
 
+export interface LayoutSettings {
+  pageMargin?: {
+    top?: string;
+    right?: string;
+    bottom?: string;
+    left?: string;
+  };
+  pageOrientation?: 'portrait' | 'landscape';
+  pageSize?: 'A4' | 'Letter';
+}
+
 export interface Resume {
   id: string;
   name: string;
   blocks: (TextBlock | Table | Divider)[];
+  layout?: LayoutSettings;
   createdAt: number;
   updatedAt: number;
 }

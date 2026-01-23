@@ -1,13 +1,14 @@
 import React from 'react';
-import { TextBlock, Table, Divider } from '../types';
+import { TextBlock, Table, Divider, LayoutSettings } from '../types';
 import './PreviewPanel.css';
 
 interface PreviewPanelProps {
   blocks: (TextBlock | Table | Divider)[];
   blockSpacing?: string;
+  layout?: LayoutSettings;
 }
 
-export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks, blockSpacing = '16px' }) => {
+export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks, blockSpacing = '16px', layout }) => {
   const renderBlock = (block: TextBlock | Table | Divider, blockSpacing: string) => {
     if ('rows' in block) {
       return renderTable(block, blockSpacing);
@@ -200,13 +201,26 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({ blocks, blockSpacing
     );
   };
 
+  const pageMargin = layout?.pageMargin || { top: '40px', right: '40px', bottom: '40px', left: '40px' };
+  const pageOrientation = layout?.pageOrientation || 'portrait';
+  const pageSize = layout?.pageSize || 'A4';
+
+  const previewStyle: React.CSSProperties = {
+    padding: `${pageMargin.top} ${pageMargin.right} ${pageMargin.bottom} ${pageMargin.left}`,
+  };
+
   return (
     <div className="preview-panel">
       <div className="preview-header">
         <h3>预览</h3>
       </div>
       <div className="preview-content">
-        <div className="resume-preview">
+        <div 
+          className="resume-preview"
+          style={previewStyle}
+          data-page-size={pageSize}
+          data-page-orientation={pageOrientation}
+        >
           {blocks.length === 0 ? (
             <div className="empty-preview">
               <p>在左侧编辑区添加内容以查看预览</p>

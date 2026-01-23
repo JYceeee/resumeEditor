@@ -54,6 +54,12 @@ export const TableEditor: React.FC<TableEditorProps> = ({
     onUpdate({ ...table, rows: newRows });
   };
 
+  // 自动调整 textarea 高度的函数
+  const adjustTextareaHeight = (textarea: HTMLTextAreaElement) => {
+    textarea.style.height = 'auto';
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  };
+
   return (
     <div className="table-editor">
       {!hideHeader && (
@@ -167,7 +173,16 @@ export const TableEditor: React.FC<TableEditorProps> = ({
                           <textarea
                             className="cell-input"
                             value={cell.content}
-                            onChange={(e) => handleCellChange(row.id, cell.id, e.target.value)}
+                            onChange={(e) => {
+                              handleCellChange(row.id, cell.id, e.target.value);
+                              adjustTextareaHeight(e.target);
+                            }}
+                            onInput={(e) => adjustTextareaHeight(e.target as HTMLTextAreaElement)}
+                            ref={(textarea) => {
+                              if (textarea) {
+                                adjustTextareaHeight(textarea);
+                              }
+                            }}
                             placeholder={`行${rowIndex + 1}, 列${cellIndex + 1}（项目符号格式）`}
                             style={{
                               fontSize: cell.style?.fontSize,
@@ -186,7 +201,16 @@ export const TableEditor: React.FC<TableEditorProps> = ({
                           <textarea
                             className="cell-input"
                             value={cell.content}
-                            onChange={(e) => handleCellChange(row.id, cell.id, e.target.value)}
+                            onChange={(e) => {
+                              handleCellChange(row.id, cell.id, e.target.value);
+                              adjustTextareaHeight(e.target);
+                            }}
+                            onInput={(e) => adjustTextareaHeight(e.target as HTMLTextAreaElement)}
+                            ref={(textarea) => {
+                              if (textarea) {
+                                adjustTextareaHeight(textarea);
+                              }
+                            }}
                             placeholder={`行${rowIndex + 1}, 列${cellIndex + 1}`}
                             style={{
                               fontSize: cell.style?.fontSize,

@@ -66,15 +66,27 @@
   background-color: white;
 }
 
+.table-container table tr {
+  line-height: 1.0;
+}
+
+.table-container table td {
+  height: auto;
+  vertical-align: top;
+}
+
 .cell-input {
   width: 100%;
-  min-height: 60px;
+  min-height: auto;
+  height: auto;
   border: none;
   outline: none;
-  resize: vertical;
+  resize: none;
+  overflow: hidden;
   font-size: 13px;
   font-family: inherit;
   padding: 5px;
+  box-sizing: border-box;
 }
 
 .cell-input:focus {

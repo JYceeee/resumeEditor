@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { TextBlock, StylePreset, Table, Divider, DividerStylePreset } from '../types';
+import { TextBlock, StylePreset, Table, Divider, DividerStylePreset, LayoutSettings } from '../types';
 import { TextBlockEditor } from './TextBlockEditor';
 import { TableEditor } from './TableEditor';
 import { DividerEditor } from './DividerEditor';
@@ -44,6 +44,8 @@ interface EditorPanelProps {
   onBlocksChange: (blocks: (TextBlock | Table | Divider)[]) => void;
   onBlockSpacingChange?: (spacing: string) => void;
   onEditStylePreset?: (preset: StylePreset) => void;
+  layout?: LayoutSettings;
+  onLayoutChange?: (layout: LayoutSettings) => void;
 }
 
 export const EditorPanel: React.FC<EditorPanelProps> = ({
@@ -52,6 +54,8 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onBlocksChange,
   onBlockSpacingChange,
   onEditStylePreset,
+  layout,
+  onLayoutChange,
 }) => {
   const [showAddMenu, setShowAddMenu] = useState<number | null>(null);
   const [editingTable, setEditingTable] = useState<Table | null>(null);
@@ -560,7 +564,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
 
       {showSettingsModal && (
         <div className="modal-overlay" onClick={() => setShowSettingsModal(false)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto' }}>
             <h3>设置</h3>
             <form onSubmit={(e) => {
               e.preventDefault();
@@ -571,20 +575,107 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
               if (onBlockSpacingChange) {
                 onBlockSpacingChange(spacing);
               }
+
+              // 处理布局设置
+              const newLayout: LayoutSettings = {
+                pageMargin: {
+                  top: (formData.get('marginTop') as string) || '40px',
+                  right: (formData.get('marginRight') as string) || '40px',
+                  bottom: (formData.get('marginBottom') as string) || '40px',
+                  left: (formData.get('marginLeft') as string) || '40px',
+                },
+                pageOrientation: (formData.get('pageOrientation') as 'portrait' | 'landscape') || 'portrait',
+                pageSize: (formData.get('pageSize') as 'A4' | 'Letter') || 'A4',
+              };
+
+              if (onLayoutChange) {
+                onLayoutChange(newLayout);
+              }
+
               setShowSettingsModal(false);
             }}>
-              <div className="form-group">
-                <label>模块间距:</label>
-                <input
-                  type="text"
-                  name="blockSpacing"
-                  defaultValue={blockSpacing}
-                  placeholder="16px"
-                />
+              <div className="form-section">
+                <h4 style={{ marginTop: '0', marginBottom: '15px', color: '#2c3e50', fontSize: '16px', borderBottom: '2px solid #ecf0f1', paddingBottom: '8px' }}>模块间距</h4>
+                <div className="form-group">
+                  <label>模块间距:</label>
+                  <input
+                    type="text"
+                    name="blockSpacing"
+                    defaultValue={blockSpacing}
+                    placeholder="16px"
+                  />
+                  <small style={{ color: '#7f8c8d', fontSize: '12px', display: 'block', marginTop: '5px' }}>
+                    设置预览器中模块之间的间距（例如：16px、10px、20px）
+                  </small>
+                </div>
+              </div>
+
+              <div className="form-section" style={{ marginTop: '20px' }}>
+                <h4 style={{ marginTop: '0', marginBottom: '15px', color: '#2c3e50', fontSize: '16px', borderBottom: '2px solid #ecf0f1', paddingBottom: '8px' }}>页面布局</h4>
+                
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>纸张大小:</label>
+                    <select name="pageSize" defaultValue={layout?.pageSize || 'A4'}>
+                      <option value="A4">A4</option>
+                      <option value="Letter">Letter</option>
+                    </select>
+                  </div>
+                  <div className="form-group-inline">
+                    <label>纸张方向:</label>
+                    <select name="pageOrientation" defaultValue={layout?.pageOrientation || 'portrait'}>
+                      <option value="portrait">纵向</option>
+                      <option value="landscape">横向</option>
+                    </select>
+                  </div>
+                </div>
+
+                <h5 style={{ marginTop: '20px', marginBottom: '15px', color: '#2c3e50', fontSize: '14px' }}>页边距</h5>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>上边距:</label>
+                    <input
+                      type="text"
+                      name="marginTop"
+                      defaultValue={layout?.pageMargin?.top || '40px'}
+                      placeholder="40px"
+                    />
+                  </div>
+                  <div className="form-group-inline">
+                    <label>右边距:</label>
+                    <input
+                      type="text"
+                      name="marginRight"
+                      defaultValue={layout?.pageMargin?.right || '40px'}
+                      placeholder="40px"
+                    />
+                  </div>
+                </div>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>下边距:</label>
+                    <input
+                      type="text"
+                      name="marginBottom"
+                      defaultValue={layout?.pageMargin?.bottom || '40px'}
+                      placeholder="40px"
+                    />
+                  </div>
+                  <div className="form-group-inline">
+                    <label>左边距:</label>
+                    <input
+                      type="text"
+                      name="marginLeft"
+                      defaultValue={layout?.pageMargin?.left || '40px'}
+                      placeholder="40px"
+                    />
+                  </div>
+                </div>
                 <small style={{ color: '#7f8c8d', fontSize: '12px', display: 'block', marginTop: '5px' }}>
-                  设置预览器中模块之间的间距（例如：16px、10px、20px）
+                  设置页面的页边距（例如：40px、20px、30mm）
                 </small>
               </div>
+
               <div className="form-actions">
                 <button type="submit">保存</button>
                 <button type="button" onClick={() => setShowSettingsModal(false)}>

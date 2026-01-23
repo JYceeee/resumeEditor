@@ -52,20 +52,15 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
       color: formData.get('color') as string || block.style.color,
       textAlign: (formData.get('textAlign') as any) || block.style.textAlign,
       lineHeight: formData.get('lineHeight') as string || block.style.lineHeight,
-      letterSpacing: formData.get('letterSpacing') as string || block.style.letterSpacing,
       textDecoration: (formData.get('textDecoration') as any) || block.style.textDecoration,
       marginTop: formData.get('marginTop') as string || block.style.marginTop,
       marginBottom: formData.get('marginBottom') as string || block.style.marginBottom,
       textIndent: formData.get('textIndent') as string || block.style.textIndent,
-      padding: formData.get('padding') as string || block.style.padding,
     };
-
-    const blockType = (formData.get('blockType') as any) || block.blockType;
 
     onUpdate({
       ...block,
       style: newStyle,
-      blockType,
     });
     setShowStyleModal(false);
   };
@@ -224,94 +219,81 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
             </div>
 
             <form onSubmit={handleStyleChange}>
-              <div className="form-group">
-                <label>块类型:</label>
-                <select name="blockType" defaultValue={block.blockType}>
-                  <option value="paragraph">段落</option>
-                  <option value="heading1">标题1</option>
-                  <option value="heading2">标题2</option>
-                  <option value="heading3">标题3</option>
-                  <option value="list">列表</option>
-                </select>
+              <div className="form-section">
+                <h4>文本样式</h4>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>字体大小:</label>
+                    <input
+                      type="text"
+                      name="fontSize"
+                      defaultValue={block.style.fontSize || '14px'}
+                      placeholder="14px"
+                    />
+                  </div>
+
+                  <div className="form-group-inline">
+                    <label>字体粗细:</label>
+                    <select name="fontWeight" defaultValue={block.style.fontWeight || 'normal'}>
+                      <option value="normal">正常</option>
+                      <option value="bold">粗体</option>
+                      <option value="lighter">细体</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group-inline">
+                    <label>字体:</label>
+                    <select name="fontFamily" defaultValue={block.style.fontFamily || 'Arial, sans-serif'}>
+                      <option value="Arial, sans-serif">Arial</option>
+                      <option value="'Times New Roman', serif">Times New Roman</option>
+                      <option value="'Courier New', monospace">Courier New</option>
+                      <option value="'Microsoft YaHei', sans-serif">微软雅黑</option>
+                      <option value="'SimSun', serif">宋体</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group-inline">
+                    <label>颜色:</label>
+                    <input
+                      type="color"
+                      name="color"
+                      defaultValue={block.style.color || '#000000'}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>对齐方式:</label>
+                    <select name="textAlign" defaultValue={block.style.textAlign || 'left'}>
+                      <option value="left">左对齐</option>
+                      <option value="center">居中</option>
+                      <option value="right">右对齐</option>
+                      <option value="justify">两端对齐</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group-inline">
+                    <label>行高:</label>
+                    <input
+                      type="text"
+                      name="lineHeight"
+                      defaultValue={block.style.lineHeight || '1'}
+                      placeholder="1"
+                    />
+                  </div>
+
+                  <div className="form-group-inline">
+                    <label>文字装饰:</label>
+                    <select name="textDecoration" defaultValue={block.style.textDecoration || 'none'}>
+                      <option value="none">无</option>
+                      <option value="underline">下划线</option>
+                      <option value="line-through">删除线</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
-              <div className="form-group">
-                <label>字体大小:</label>
-                <input
-                  type="text"
-                  name="fontSize"
-                  defaultValue={block.style.fontSize || '14px'}
-                  placeholder="14px"
-                />
-              </div>
-
-              <div className="form-group">
-                <label>字体粗细:</label>
-                <select name="fontWeight" defaultValue={block.style.fontWeight || 'normal'}>
-                  <option value="normal">正常</option>
-                  <option value="bold">粗体</option>
-                  <option value="lighter">细体</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>字体:</label>
-                <select name="fontFamily" defaultValue={block.style.fontFamily || 'Arial, sans-serif'}>
-                  <option value="Arial, sans-serif">Arial</option>
-                  <option value="'Times New Roman', serif">Times New Roman</option>
-                  <option value="'Courier New', monospace">Courier New</option>
-                  <option value="'Microsoft YaHei', sans-serif">微软雅黑</option>
-                  <option value="'SimSun', serif">宋体</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>颜色:</label>
-                <input
-                  type="color"
-                  name="color"
-                  defaultValue={block.style.color || '#000000'}
-                />
-              </div>
-
-              <div className="form-group">
-                <label>对齐方式:</label>
-                <select name="textAlign" defaultValue={block.style.textAlign || 'left'}>
-                  <option value="left">左对齐</option>
-                  <option value="center">居中</option>
-                  <option value="right">右对齐</option>
-                  <option value="justify">两端对齐</option>
-                </select>
-              </div>
-
-              <div className="form-group">
-                <label>行高:</label>
-                <input
-                  type="text"
-                  name="lineHeight"
-                  defaultValue={block.style.lineHeight || '1'}
-                  placeholder="1"
-                />
-              </div>
-
-              <div className="form-group">
-                <label>字间距:</label>
-                <input
-                  type="text"
-                  name="letterSpacing"
-                  defaultValue={block.style.letterSpacing || 'normal'}
-                  placeholder="normal"
-                />
-              </div>
-
-              <div className="form-group">
-                <label>文字装饰:</label>
-                <select name="textDecoration" defaultValue={block.style.textDecoration || 'none'}>
-                  <option value="none">无</option>
-                  <option value="underline">下划线</option>
-                  <option value="line-through">删除线</option>
-                </select>
-              </div>
 
               <div className="form-section">
                 <h4>段落设置</h4>
@@ -334,8 +316,6 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
                       placeholder="0px"
                     />
                   </div>
-                </div>
-                <div className="form-group-row">
                   <div className="form-group-inline">
                     <label>首行缩进:</label>
                     <input
@@ -343,15 +323,6 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
                       name="textIndent"
                       defaultValue={block.style.textIndent || '0px'}
                       placeholder="0px 或 2em"
-                    />
-                  </div>
-                  <div className="form-group-inline">
-                    <label>内边距:</label>
-                    <input
-                      type="text"
-                      name="padding"
-                      defaultValue={block.style.padding || '0px'}
-                      placeholder="0px 或 10px"
                     />
                   </div>
                 </div>

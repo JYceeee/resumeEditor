@@ -33,6 +33,52 @@
   min-height: 100%;
 }
 
+/* A4 纵向 */
+.resume-preview[data-page-size="A4"][data-page-orientation="portrait"] {
+  max-width: 210mm;
+  aspect-ratio: 210 / 297;
+}
+
+/* A4 横向 */
+.resume-preview[data-page-size="A4"][data-page-orientation="landscape"] {
+  max-width: 297mm;
+  aspect-ratio: 297 / 210;
+}
+
+/* Letter 纵向 */
+.resume-preview[data-page-size="Letter"][data-page-orientation="portrait"] {
+  max-width: 8.5in;
+  aspect-ratio: 8.5 / 11;
+}
+
+/* Letter 横向 */
+.resume-preview[data-page-size="Letter"][data-page-orientation="landscape"] {
+  max-width: 11in;
+  aspect-ratio: 11 / 8.5;
+}
+
+@media print {
+  .resume-preview[data-page-size="A4"][data-page-orientation="portrait"] {
+    width: 210mm;
+    height: 297mm;
+  }
+  
+  .resume-preview[data-page-size="A4"][data-page-orientation="landscape"] {
+    width: 297mm;
+    height: 210mm;
+  }
+  
+  .resume-preview[data-page-size="Letter"][data-page-orientation="portrait"] {
+    width: 8.5in;
+    height: 11in;
+  }
+  
+  .resume-preview[data-page-size="Letter"][data-page-orientation="landscape"] {
+    width: 11in;
+    height: 8.5in;
+  }
+}
+
 .empty-preview {
   text-align: center;
   padding: 60px 20px;

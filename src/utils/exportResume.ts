@@ -1,7 +1,11 @@
-import { Resume } from '../types';
+import { Resume, LayoutSettings } from '../types';
 
 // 将简历导出为HTML文件
 export const exportResumeToHTML = (resume: Resume, blockSpacing: string = '16px'): void => {
+  const layout = resume.layout || {};
+  const pageMargin = layout.pageMargin || { top: '40px', right: '40px', bottom: '40px', left: '40px' };
+  const pageOrientation = layout.pageOrientation || 'portrait';
+  const pageSize = layout.pageSize || 'A4';
   // 获取预览内容
   const previewContent = document.querySelector('.resume-preview');
   if (!previewContent) {
@@ -37,10 +41,50 @@ export const exportResumeToHTML = (resume: Resume, blockSpacing: string = '16px'
     .resume-preview {
       max-width: 800px;
       margin: 0 auto;
-      padding: 40px;
+      padding: ${pageMargin.top} ${pageMargin.right} ${pageMargin.bottom} ${pageMargin.left};
       background-color: white;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     }
+    
+    ${pageSize === 'A4' && pageOrientation === 'portrait' ? `
+    .resume-preview {
+      max-width: 210mm;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    ` : ''}
+    
+    ${pageSize === 'A4' && pageOrientation === 'landscape' ? `
+    .resume-preview {
+      max-width: 297mm;
+    }
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+    ` : ''}
+    
+    ${pageSize === 'Letter' && pageOrientation === 'portrait' ? `
+    .resume-preview {
+      max-width: 8.5in;
+    }
+    @page {
+      size: Letter portrait;
+      margin: 0;
+    }
+    ` : ''}
+    
+    ${pageSize === 'Letter' && pageOrientation === 'landscape' ? `
+    .resume-preview {
+      max-width: 11in;
+    }
+    @page {
+      size: Letter landscape;
+      margin: 0;
+    }
+    ` : ''}
     
     h1, h2, h3 {
       margin-top: 0;
@@ -107,7 +151,9 @@ export const exportResumeToHTML = (resume: Resume, blockSpacing: string = '16px'
       
       .resume-preview {
         box-shadow: none;
-        padding: 20px;
+        padding: ${pageMargin.top} ${pageMargin.right} ${pageMargin.bottom} ${pageMargin.left};
+        margin: 0;
+        max-width: 100%;
       }
     }
   </style>
@@ -134,6 +180,10 @@ export const exportResumeToHTML = (resume: Resume, blockSpacing: string = '16px'
 
 // 导出为PDF（使用浏览器的打印功能）
 export const exportResumeToPDF = (resume: Resume): void => {
+  const layout = resume.layout || {};
+  const pageMargin = layout.pageMargin || { top: '40px', right: '40px', bottom: '40px', left: '40px' };
+  const pageOrientation = layout.pageOrientation || 'portrait';
+  const pageSize = layout.pageSize || 'A4';
   const previewContent = document.querySelector('.resume-preview');
   if (!previewContent) {
     alert('无法找到预览内容，请确保简历已加载');
@@ -175,9 +225,49 @@ export const exportResumeToPDF = (resume: Resume): void => {
     .resume-preview {
       max-width: 800px;
       margin: 0 auto;
-      padding: 40px;
+      padding: ${pageMargin.top} ${pageMargin.right} ${pageMargin.bottom} ${pageMargin.left};
       background-color: white;
     }
+    
+    ${pageSize === 'A4' && pageOrientation === 'portrait' ? `
+    .resume-preview {
+      max-width: 210mm;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    ` : ''}
+    
+    ${pageSize === 'A4' && pageOrientation === 'landscape' ? `
+    .resume-preview {
+      max-width: 297mm;
+    }
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+    ` : ''}
+    
+    ${pageSize === 'Letter' && pageOrientation === 'portrait' ? `
+    .resume-preview {
+      max-width: 8.5in;
+    }
+    @page {
+      size: Letter portrait;
+      margin: 0;
+    }
+    ` : ''}
+    
+    ${pageSize === 'Letter' && pageOrientation === 'landscape' ? `
+    .resume-preview {
+      max-width: 11in;
+    }
+    @page {
+      size: Letter landscape;
+      margin: 0;
+    }
+    ` : ''}
     
     h1, h2, h3 {
       margin-top: 0;
@@ -243,7 +333,9 @@ export const exportResumeToPDF = (resume: Resume): void => {
       }
       
       .resume-preview {
-        padding: 20px;
+        padding: ${pageMargin.top} ${pageMargin.right} ${pageMargin.bottom} ${pageMargin.left};
+        margin: 0;
+        max-width: 100%;
       }
     }
   </style>
@@ -263,4 +355,6 @@ export const exportResumeToPDF = (resume: Resume): void => {
     }, 250);
   };
 };
+
+
 

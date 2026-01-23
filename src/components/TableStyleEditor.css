@@ -297,27 +297,46 @@
 }
 
 .merge-cells-btn {
-  background-color: #9b59b6 !important;
-  color: white !important;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  background-color: #9b59b6;
+  color: white;
+  transition: background-color 0.2s;
 }
 
 .merge-cells-btn:hover:not(:disabled) {
-  background-color: #8e44ad !important;
+  background-color: #8e44ad;
 }
 
 .merge-cells-btn:disabled {
-  background-color: #bdc3c7 !important;
+  background-color: #bdc3c7;
   cursor: not-allowed;
   opacity: 0.6;
 }
 
 .bullet-point-btn {
-  background-color: #f39c12 !important;
-  color: white !important;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  background-color: #f39c12;
+  color: white;
+  transition: background-color 0.2s;
 }
 
-.bullet-point-btn:hover {
-  background-color: #e67e22 !important;
+.bullet-point-btn:hover:not(:disabled) {
+  background-color: #e67e22;
+}
+
+.bullet-point-btn.disabled,
+.bullet-point-btn:disabled {
+  background-color: #bdc3c7;
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .form-group input[type="color"] {

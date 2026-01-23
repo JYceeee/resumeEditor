@@ -66,6 +66,11 @@ export const DividerEditor: React.FC<DividerEditorProps> = ({
       fontFamily: formData.get('fontFamily') as string || divider.textStyle?.fontFamily || 'Arial, sans-serif',
       color: formData.get('textColor') as string || divider.textStyle?.color || '#000000',
       textAlign: (formData.get('textAlign') as any) || divider.textStyle?.textAlign || 'center',
+      lineHeight: formData.get('lineHeight') as string || divider.textStyle?.lineHeight || '1',
+      textDecoration: (formData.get('textDecoration') as any) || divider.textStyle?.textDecoration || 'none',
+      marginTop: formData.get('marginTop') as string || divider.textStyle?.marginTop || '0px',
+      marginBottom: formData.get('marginBottom') as string || divider.textStyle?.marginBottom || '0px',
+      textIndent: formData.get('textIndent') as string || divider.textStyle?.textIndent || '0px',
     };
     onUpdate({ ...divider, textStyle: newTextStyle });
     setShowTextStyleModal(false);
@@ -409,55 +414,139 @@ export const DividerEditor: React.FC<DividerEditorProps> = ({
         <div className="modal-overlay" onClick={() => setShowTextStyleModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h3>编辑文本样式</h3>
+            
+            <div className="preset-section">
+              <strong>快速选择样式:</strong>
+              <div className="preset-list">
+                {stylePresets.map(preset => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className="preset-btn"
+                    onClick={() => {
+                      const newTextStyle: TextStyle = {
+                        fontSize: preset.style.fontSize || '14px',
+                        fontWeight: preset.style.fontWeight || 'normal',
+                        fontFamily: preset.style.fontFamily || 'Arial, sans-serif',
+                        color: preset.style.color || '#000000',
+                        textAlign: preset.style.textAlign || 'center',
+                      };
+                      onUpdate({ ...divider, textStyle: newTextStyle });
+                      setShowTextStyleModal(false);
+                    }}
+                  >
+                    {preset.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <form onSubmit={handleTextStyleChange}>
               <div className="form-section">
                 <h4>文本样式</h4>
-                <div className="form-group">
-                  <label>字体大小:</label>
-                  <input
-                    type="text"
-                    name="fontSize"
-                    defaultValue={divider.textStyle?.fontSize || '14px'}
-                    placeholder="14px"
-                  />
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>字体大小:</label>
+                    <input
+                      type="text"
+                      name="fontSize"
+                      defaultValue={divider.textStyle?.fontSize || '14px'}
+                      placeholder="14px"
+                    />
+                  </div>
+
+                  <div className="form-group-inline">
+                    <label>字体粗细:</label>
+                    <select name="fontWeight" defaultValue={divider.textStyle?.fontWeight || 'normal'}>
+                      <option value="normal">正常</option>
+                      <option value="bold">粗体</option>
+                      <option value="lighter">细体</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group-inline">
+                    <label>字体:</label>
+                    <select name="fontFamily" defaultValue={divider.textStyle?.fontFamily || 'Arial, sans-serif'}>
+                      <option value="Arial, sans-serif">Arial</option>
+                      <option value="'Times New Roman', serif">Times New Roman</option>
+                      <option value="'Courier New', monospace">Courier New</option>
+                      <option value="'Microsoft YaHei', sans-serif">微软雅黑</option>
+                      <option value="'SimSun', serif">宋体</option>
+                    </select>
+                  </div>
+
+                  <div className="form-group-inline">
+                    <label>颜色:</label>
+                    <input
+                      type="color"
+                      name="textColor"
+                      defaultValue={divider.textStyle?.color || '#000000'}
+                    />
+                  </div>
                 </div>
 
-                <div className="form-group">
-                  <label>字体粗细:</label>
-                  <select name="fontWeight" defaultValue={divider.textStyle?.fontWeight || 'normal'}>
-                    <option value="normal">正常</option>
-                    <option value="bold">粗体</option>
-                    <option value="lighter">细体</option>
-                  </select>
-                </div>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>对齐方式:</label>
+                    <select name="textAlign" defaultValue={divider.textStyle?.textAlign || 'center'}>
+                      <option value="left">左对齐</option>
+                      <option value="center">居中</option>
+                      <option value="right">右对齐</option>
+                      <option value="justify">两端对齐</option>
+                    </select>
+                  </div>
 
-                <div className="form-group">
-                  <label>字体:</label>
-                  <select name="fontFamily" defaultValue={divider.textStyle?.fontFamily || 'Arial, sans-serif'}>
-                    <option value="Arial, sans-serif">Arial</option>
-                    <option value="'Times New Roman', serif">Times New Roman</option>
-                    <option value="'Courier New', monospace">Courier New</option>
-                    <option value="'Microsoft YaHei', sans-serif">微软雅黑</option>
-                    <option value="'SimSun', serif">宋体</option>
-                  </select>
-                </div>
+                  <div className="form-group-inline">
+                    <label>行高:</label>
+                    <input
+                      type="text"
+                      name="lineHeight"
+                      defaultValue={divider.textStyle?.lineHeight || '1'}
+                      placeholder="1"
+                    />
+                  </div>
 
-                <div className="form-group">
-                  <label>文字颜色:</label>
-                  <input
-                    type="color"
-                    name="textColor"
-                    defaultValue={divider.textStyle?.color || '#000000'}
-                  />
+                  <div className="form-group-inline">
+                    <label>文字装饰:</label>
+                    <select name="textDecoration" defaultValue={divider.textStyle?.textDecoration || 'none'}>
+                      <option value="none">无</option>
+                      <option value="underline">下划线</option>
+                      <option value="line-through">删除线</option>
+                    </select>
+                  </div>
                 </div>
+              </div>
 
-                <div className="form-group">
-                  <label>文字对齐:</label>
-                  <select name="textAlign" defaultValue={divider.textStyle?.textAlign || 'center'}>
-                    <option value="left">左对齐</option>
-                    <option value="center">居中</option>
-                    <option value="right">右对齐</option>
-                  </select>
+              <div className="form-section">
+                <h4>段落设置</h4>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>段前间距:</label>
+                    <input
+                      type="text"
+                      name="marginTop"
+                      defaultValue={divider.textStyle?.marginTop || '0px'}
+                      placeholder="0px"
+                    />
+                  </div>
+                  <div className="form-group-inline">
+                    <label>段后间距:</label>
+                    <input
+                      type="text"
+                      name="marginBottom"
+                      defaultValue={divider.textStyle?.marginBottom || '0px'}
+                      placeholder="0px"
+                    />
+                  </div>
+                  <div className="form-group-inline">
+                    <label>首行缩进:</label>
+                    <input
+                      type="text"
+                      name="textIndent"
+                      defaultValue={divider.textStyle?.textIndent || '0px'}
+                      placeholder="0px 或 2em"
+                    />
+                  </div>
                 </div>
               </div>
 

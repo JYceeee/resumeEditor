@@ -21,6 +21,8 @@
 
 ## 安装和运行
 
+### 开发环境
+
 1. 安装依赖：
 ```bash
 npm install
@@ -31,10 +33,62 @@ npm install
 npm run dev
 ```
 
-3. 构建生产版本：
+开发服务器将在 `http://localhost:5173` 启动（端口可能不同，请查看终端输出）。
+
+### 本地部署（生产环境）
+
+#### 方式一：构建并预览
+
+1. 构建生产版本：
 ```bash
 npm run build
 ```
+
+2. 预览构建结果（使用 Vite 预览服务器）：
+```bash
+npm run preview
+```
+
+预览服务器将在 `http://localhost:4173` 启动。
+
+#### 方式二：构建后使用静态文件服务器
+
+1. 构建生产版本：
+```bash
+npm run build
+```
+
+2. 构建完成后，会在项目根目录生成 `dist` 文件夹，包含所有静态文件。
+
+3. 使用以下任一方式部署 `dist` 文件夹：
+
+   **使用 Python（如果已安装 Python）：**
+   ```bash
+   # Python 3
+   cd dist
+   python -m http.server 8000
+   # 或 Python 2
+   python -m SimpleHTTPServer 8000
+   ```
+
+   **使用 Node.js 的 http-server（需要先安装）：**
+   ```bash
+   npm install -g http-server
+   cd dist
+   http-server -p 8000
+   ```
+
+   **使用 serve（需要先安装）：**
+   ```bash
+   npm install -g serve
+   serve -s dist -l 8000
+   ```
+
+   然后在浏览器中访问 `http://localhost:8000`
+
+#### 方式三：直接打开构建后的文件
+
+构建完成后，可以直接用浏览器打开 `dist/index.html` 文件（但某些功能可能受限，推荐使用方式一或方式二）。
 
 ## 使用说明
 

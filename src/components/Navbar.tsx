@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Resume, StylePreset, Table } from '../types';
 import { TableStyleEditor } from './TableStyleEditor';
 import { exportResumeToHTML, exportResumeToPDF } from '../utils/exportResume';
+import { TableTemplateType, getTableTemplateName, tableTemplates } from '../utils/tableTemplates';
+import { storage } from '../utils/storage';
 import './Navbar.css';
 
 interface NavbarProps {
@@ -40,6 +42,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [editingPreset, setEditingPreset] = useState<StylePreset | null>(null);
   const [editingTable, setEditingTable] = useState<Table | null>(null);
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const [showTableTemplateManager, setShowTableTemplateManager] = useState(false);
+  const [editingTemplateType, setEditingTemplateType] = useState<TableTemplateType | null>(null);
 
   const handleNewStyle = () => {
     setEditingPreset(null);
@@ -57,7 +61,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     const preset: StylePreset = {
       id: editingPreset?.id || `preset-${Date.now()}`,
       name: formData.get('name') as string,
-      blockType: (formData.get('blockType') as any) || 'paragraph',
+      blockType: editingPreset?.blockType || 'paragraph',
       style: {
         fontSize: formData.get('fontSize') as string || '14px',
         fontWeight: formData.get('fontWeight') as string || 'normal',
@@ -65,10 +69,10 @@ export const Navbar: React.FC<NavbarProps> = ({
         color: formData.get('color') as string || '#000000',
         textAlign: (formData.get('textAlign') as any) || 'left',
         lineHeight: formData.get('lineHeight') as string || '1',
+        textDecoration: (formData.get('textDecoration') as any) || 'none',
         marginTop: formData.get('marginTop') as string || undefined,
         marginBottom: formData.get('marginBottom') as string || undefined,
         textIndent: formData.get('textIndent') as string || undefined,
-        padding: formData.get('padding') as string || undefined,
       },
     };
 
@@ -169,7 +173,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
         </div>
 
-        <div className="dropdown">
+        {/* <div className="dropdown">
           <button
             className="nav-btn"
             onClick={() => setShowTableMenu(!showTableMenu)}
@@ -202,11 +206,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
           )}
-        </div>
+        </div> */}
 
         <div className="dropdown">
           <button className="nav-btn" onClick={() => setShowStyleMenu(!showStyleMenu)}>
-            格式样式 ▼
+            文字样式 ▼
           </button>
           {showStyleMenu && (
             <div className="dropdown-menu style-menu">
@@ -242,6 +246,13 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           )}
         </div>
+
+        <button 
+          className="nav-btn" 
+          onClick={() => setShowTableTemplateManager(true)}
+        >
+          表格样式
+        </button>
       </div>
 
       {showStyleForm && (
@@ -258,72 +269,80 @@ export const Navbar: React.FC<NavbarProps> = ({
                   required
                 />
               </div>
-              
-              <div className="form-group">
-                <label>块类型:</label>
-                <select name="blockType" defaultValue={editingPreset?.blockType || 'paragraph'}>
-                  <option value="paragraph">段落</option>
-                  <option value="heading1">标题1</option>
-                  <option value="heading2">标题2</option>
-                  <option value="heading3">标题3</option>
-                  <option value="list">列表</option>
-                </select>
-              </div>
 
-              <div className="form-group">
-                <label>字体大小:</label>
-                <input
-                  type="text"
-                  name="fontSize"
-                  defaultValue={editingPreset?.style.fontSize || '14px'}
-                  placeholder="14px"
-                />
-              </div>
+              <div className="form-section">
+                <h4>文本样式</h4>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>字体大小:</label>
+                    <input
+                      type="text"
+                      name="fontSize"
+                      defaultValue={editingPreset?.style.fontSize || '14px'}
+                      placeholder="14px"
+                    />
+                  </div>
 
-              <div className="form-group">
-                <label>字体粗细:</label>
-                <select name="fontWeight" defaultValue={editingPreset?.style.fontWeight || 'normal'}>
-                  <option value="normal">正常</option>
-                  <option value="bold">粗体</option>
-                </select>
-              </div>
+                  <div className="form-group-inline">
+                    <label>字体粗细:</label>
+                    <select name="fontWeight" defaultValue={editingPreset?.style.fontWeight || 'normal'}>
+                      <option value="normal">正常</option>
+                      <option value="bold">粗体</option>
+                      <option value="lighter">细体</option>
+                    </select>
+                  </div>
 
-              <div className="form-group">
-                <label>字体:</label>
-                <input
-                  type="text"
-                  name="fontFamily"
-                  defaultValue={editingPreset?.style.fontFamily || 'Arial, sans-serif'}
-                />
-              </div>
+                  <div className="form-group-inline">
+                    <label>字体:</label>
+                    <select name="fontFamily" defaultValue={editingPreset?.style.fontFamily || 'Arial, sans-serif'}>
+                      <option value="Arial, sans-serif">Arial</option>
+                      <option value="'Times New Roman', serif">Times New Roman</option>
+                      <option value="'Courier New', monospace">Courier New</option>
+                      <option value="'Microsoft YaHei', sans-serif">微软雅黑</option>
+                      <option value="'SimSun', serif">宋体</option>
+                    </select>
+                  </div>
 
-              <div className="form-group">
-                <label>颜色:</label>
-                <input
-                  type="color"
-                  name="color"
-                  defaultValue={editingPreset?.style.color || '#000000'}
-                />
-              </div>
+                  <div className="form-group-inline">
+                    <label>颜色:</label>
+                    <input
+                      type="color"
+                      name="color"
+                      defaultValue={editingPreset?.style.color || '#000000'}
+                    />
+                  </div>
+                </div>
 
-              <div className="form-group">
-                <label>对齐方式:</label>
-                <select name="textAlign" defaultValue={editingPreset?.style.textAlign || 'left'}>
-                  <option value="left">左对齐</option>
-                  <option value="center">居中</option>
-                  <option value="right">右对齐</option>
-                  <option value="justify">两端对齐</option>
-                </select>
-              </div>
+                <div className="form-group-row">
+                  <div className="form-group-inline">
+                    <label>对齐方式:</label>
+                    <select name="textAlign" defaultValue={editingPreset?.style.textAlign || 'left'}>
+                      <option value="left">左对齐</option>
+                      <option value="center">居中</option>
+                      <option value="right">右对齐</option>
+                      <option value="justify">两端对齐</option>
+                    </select>
+                  </div>
 
-              <div className="form-group">
-                <label>行高:</label>
-                <input
-                  type="text"
-                  name="lineHeight"
-                  defaultValue={editingPreset?.style.lineHeight || '1'}
-                  placeholder="1"
-                />
+                  <div className="form-group-inline">
+                    <label>行高:</label>
+                    <input
+                      type="text"
+                      name="lineHeight"
+                      defaultValue={editingPreset?.style.lineHeight || '1'}
+                      placeholder="1"
+                    />
+                  </div>
+
+                  <div className="form-group-inline">
+                    <label>文字装饰:</label>
+                    <select name="textDecoration" defaultValue={editingPreset?.style.textDecoration || 'none'}>
+                      <option value="none">无</option>
+                      <option value="underline">下划线</option>
+                      <option value="line-through">删除线</option>
+                    </select>
+                  </div>
+                </div>
               </div>
 
               <div className="form-section">
@@ -347,8 +366,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                       placeholder="0px"
                     />
                   </div>
-                </div>
-                <div className="form-group-row">
                   <div className="form-group-inline">
                     <label>首行缩进:</label>
                     <input
@@ -356,15 +373,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                       name="textIndent"
                       defaultValue={editingPreset?.style.textIndent || '0px'}
                       placeholder="0px 或 2em"
-                    />
-                  </div>
-                  <div className="form-group-inline">
-                    <label>内边距:</label>
-                    <input
-                      type="text"
-                      name="padding"
-                      defaultValue={editingPreset?.style.padding || '0px'}
-                      placeholder="0px 或 10px"
                     />
                   </div>
                 </div>
@@ -391,6 +399,120 @@ export const Navbar: React.FC<NavbarProps> = ({
           onClose={() => setEditingTable(null)}
         />
       )}
+
+      {showTableTemplateManager && (
+        <div className="modal-overlay" onClick={() => setShowTableTemplateManager(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto' }}>
+            <h3>表格样式管理</h3>
+            <div style={{ marginBottom: '20px' }}>
+              <p style={{ color: '#7f8c8d', fontSize: '14px', marginBottom: '15px' }}>
+                选择要编辑的表格模板类型：
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {(['personal', 'education', 'work', 'project', 'activity', 'skill', 'evaluation'] as TableTemplateType[]).map(templateType => {
+                  const savedTemplate = storage.getTableTemplate(templateType);
+                  
+                  return (
+                    <button
+                      key={templateType}
+                      type="button"
+                      onClick={() => {
+                        setEditingTemplateType(templateType);
+                        setShowTableTemplateManager(false);
+                      }}
+                      style={{
+                        padding: '12px 16px',
+                        background: '#f8f9fa',
+                        border: '1px solid #ddd',
+                        borderRadius: '4px',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        fontSize: '14px',
+                        color: '#2c3e50',
+                        transition: 'all 0.2s',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = '#e9ecef';
+                        e.currentTarget.style.borderColor = '#3498db';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = '#f8f9fa';
+                        e.currentTarget.style.borderColor = '#ddd';
+                      }}
+                    >
+                      <strong>{getTableTemplateName(templateType)}</strong>
+                      {savedTemplate && <span style={{ marginLeft: '10px', color: '#27ae60', fontSize: '12px' }}>(已自定义)</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="form-actions">
+              <button type="button" onClick={() => setShowTableTemplateManager(false)}>
+                关闭
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {editingTemplateType && (() => {
+        const savedTemplate = storage.getTableTemplate(editingTemplateType);
+        const defaultTable = tableTemplates[editingTemplateType]();
+        const tableToEdit: Table = savedTemplate ? {
+          ...savedTemplate,
+          id: `template-${editingTemplateType}`,
+        } : {
+          ...defaultTable,
+          id: `template-${editingTemplateType}`,
+          template: editingTemplateType,
+        };
+
+        return (
+          <TableStyleEditor
+            table={tableToEdit}
+            showDefaultContent={true}
+            hideApplyButton={true}
+            onUpdate={(updatedTable) => {
+              // 保存模板
+              storage.saveTableTemplate(editingTemplateType, {
+                ...updatedTable,
+                id: `template-${editingTemplateType}`,
+              });
+              
+              // 更新所有使用相同模板类型的表格样式
+              const allResumes = storage.getAllResumes();
+              allResumes.forEach(resume => {
+                let hasUpdates = false;
+                const updatedBlocks = resume.blocks.map(block => {
+                  if ('rows' in block && block.template === editingTemplateType) {
+                    hasUpdates = true;
+                    return {
+                      ...block,
+                      style: {
+                        ...updatedTable.style,
+                      },
+                    } as Table;
+                  }
+                  return block;
+                });
+                
+                if (hasUpdates) {
+                  const updatedResume: Resume = {
+                    ...resume,
+                    blocks: updatedBlocks,
+                    updatedAt: Date.now(),
+                  };
+                  storage.saveResume(updatedResume);
+                }
+              });
+              
+              setEditingTemplateType(null);
+            }}
+            onClose={() => setEditingTemplateType(null)}
+          />
+        );
+      })()}
     </nav>
   );
 };
