@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { EditorPanel } from './components/EditorPanel';
 import { PreviewPanel } from './components/PreviewPanel';
-import { Resume, StylePreset, TextBlock, Divider, Table, LayoutSettings } from './types';
+import { Resume, StylePreset, TextBlock, Divider, Table } from './types';
 import { storage } from './utils/storage';
 import { generateId } from './utils/idGenerator';
 import './App.css';
@@ -153,20 +153,6 @@ function App() {
     storage.saveResume(updatedResume);
   };
 
-  const handleLayoutChange = (layout: LayoutSettings) => {
-    if (!currentResume) return;
-
-    const updatedResume = {
-      ...currentResume,
-      layout,
-      updatedAt: Date.now(),
-    };
-
-    setCurrentResume(updatedResume);
-    setResumes(resumes.map(r => (r.id === updatedResume.id ? updatedResume : r)));
-    storage.saveResume(updatedResume);
-  };
-
   return (
     <div className="app">
       <Navbar
@@ -189,17 +175,12 @@ function App() {
             blocks={currentResume?.blocks || []}
             stylePresets={stylePresets}
             onBlocksChange={handleBlocksChange}
+            onBlockSpacingChange={setBlockSpacing}
             onEditStylePreset={handleEditStylePreset}
-            layout={currentResume?.layout}
-            onLayoutChange={handleLayoutChange}
           />
         </div>
         <div className="preview-section">
-          <PreviewPanel 
-            blocks={currentResume?.blocks || []} 
-            blockSpacing={blockSpacing}
-            layout={currentResume?.layout}
-          />
+          <PreviewPanel blocks={currentResume?.blocks || []} blockSpacing={blockSpacing} />
         </div>
       </div>
     </div>

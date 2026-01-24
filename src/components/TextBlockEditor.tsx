@@ -8,7 +8,6 @@ interface TextBlockEditorProps {
   onUpdate: (block: TextBlock) => void;
   onOpenStyleEditor?: () => void;
   hideHeader?: boolean;
-  onEditStylePreset?: (preset: StylePreset) => void;
 }
 
 const getBlockTypeName = (blockType: string): string => {
@@ -28,7 +27,6 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
   onUpdate,
   onOpenStyleEditor,
   hideHeader = false,
-  onEditStylePreset,
 }) => {
   const [showStyleModal, setShowStyleModal] = useState(false);
   const [localContent, setLocalContent] = useState(block.content);
@@ -52,12 +50,15 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
       color: formData.get('color') as string || block.style.color,
       textAlign: (formData.get('textAlign') as any) || block.style.textAlign,
       lineHeight: formData.get('lineHeight') as string || block.style.lineHeight,
+      letterSpacing: formData.get('letterSpacing') as string || block.style.letterSpacing,
       textDecoration: (formData.get('textDecoration') as any) || block.style.textDecoration,
       marginTop: formData.get('marginTop') as string || block.style.marginTop,
       marginBottom: formData.get('marginBottom') as string || block.style.marginBottom,
       textIndent: formData.get('textIndent') as string || block.style.textIndent,
+      padding: formData.get('padding') as string || block.style.padding,
     };
 
+    // 保持原有的块类型不变
     onUpdate({
       ...block,
       style: newStyle,
@@ -72,48 +73,6 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
       blockType: preset.blockType,
     });
     setShowStyleModal(false);
-  };
-
-  const handleSaveToPreset = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!onEditStylePreset) return;
-
-    const formData = new FormData(e.currentTarget);
-    const blockType = (formData.get('blockType') as any) || block.blockType;
-    
-    // 找到当前 blockType 对应的预设
-    const matchingPreset = stylePresets.find(p => p.blockType === blockType);
-    
-    if (!matchingPreset) {
-      alert(`找不到"${getBlockTypeName(blockType)}"对应的样式预设`);
-      return;
-    }
-
-    if (confirm(`确定要将当前样式保存到"${matchingPreset.name}"吗？`)) {
-      const newStyle = {
-        ...matchingPreset.style,
-        fontSize: formData.get('fontSize') as string || block.style.fontSize || matchingPreset.style.fontSize || '14px',
-        fontWeight: formData.get('fontWeight') as string || block.style.fontWeight || matchingPreset.style.fontWeight || 'normal',
-        fontFamily: formData.get('fontFamily') as string || block.style.fontFamily || matchingPreset.style.fontFamily || 'Arial, sans-serif',
-        color: formData.get('color') as string || block.style.color || matchingPreset.style.color || '#000000',
-        textAlign: (formData.get('textAlign') as any) || block.style.textAlign || matchingPreset.style.textAlign || 'left',
-        lineHeight: formData.get('lineHeight') as string || block.style.lineHeight || matchingPreset.style.lineHeight || '1',
-        letterSpacing: formData.get('letterSpacing') as string || block.style.letterSpacing || matchingPreset.style.letterSpacing,
-        textDecoration: (formData.get('textDecoration') as any) || block.style.textDecoration || matchingPreset.style.textDecoration || 'none',
-        marginTop: formData.get('marginTop') as string || block.style.marginTop || matchingPreset.style.marginTop,
-        marginBottom: formData.get('marginBottom') as string || block.style.marginBottom || matchingPreset.style.marginBottom,
-        textIndent: formData.get('textIndent') as string || block.style.textIndent || matchingPreset.style.textIndent,
-        padding: formData.get('padding') as string || block.style.padding || matchingPreset.style.padding,
-      };
-
-      const updatedPreset: StylePreset = {
-        ...matchingPreset,
-        style: newStyle,
-      };
-
-      onEditStylePreset(updatedPreset);
-      alert(`已成功保存到"${matchingPreset.name}"！`);
-    }
   };
 
   const handleNameDoubleClick = () => {
@@ -219,81 +178,83 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
             </div>
 
             <form onSubmit={handleStyleChange}>
-              <div className="form-section">
-                <h4>文本样式</h4>
-                <div className="form-group-row">
-                  <div className="form-group-inline">
-                    <label>字体大小:</label>
-                    <input
-                      type="text"
-                      name="fontSize"
-                      defaultValue={block.style.fontSize || '14px'}
-                      placeholder="14px"
-                    />
-                  </div>
-
-                  <div className="form-group-inline">
-                    <label>字体粗细:</label>
-                    <select name="fontWeight" defaultValue={block.style.fontWeight || 'normal'}>
-                      <option value="normal">正常</option>
-                      <option value="bold">粗体</option>
-                      <option value="lighter">细体</option>
-                    </select>
-                  </div>
-
-                  <div className="form-group-inline">
-                    <label>字体:</label>
-                    <select name="fontFamily" defaultValue={block.style.fontFamily || 'Arial, sans-serif'}>
-                      <option value="Arial, sans-serif">Arial</option>
-                      <option value="'Times New Roman', serif">Times New Roman</option>
-                      <option value="'Courier New', monospace">Courier New</option>
-                      <option value="'Microsoft YaHei', sans-serif">微软雅黑</option>
-                      <option value="'SimSun', serif">宋体</option>
-                    </select>
-                  </div>
-
-                  <div className="form-group-inline">
-                    <label>颜色:</label>
-                    <input
-                      type="color"
-                      name="color"
-                      defaultValue={block.style.color || '#000000'}
-                    />
-                  </div>
-                </div>
-
-                <div className="form-group-row">
-                  <div className="form-group-inline">
-                    <label>对齐方式:</label>
-                    <select name="textAlign" defaultValue={block.style.textAlign || 'left'}>
-                      <option value="left">左对齐</option>
-                      <option value="center">居中</option>
-                      <option value="right">右对齐</option>
-                      <option value="justify">两端对齐</option>
-                    </select>
-                  </div>
-
-                  <div className="form-group-inline">
-                    <label>行高:</label>
-                    <input
-                      type="text"
-                      name="lineHeight"
-                      defaultValue={block.style.lineHeight || '1'}
-                      placeholder="1"
-                    />
-                  </div>
-
-                  <div className="form-group-inline">
-                    <label>文字装饰:</label>
-                    <select name="textDecoration" defaultValue={block.style.textDecoration || 'none'}>
-                      <option value="none">无</option>
-                      <option value="underline">下划线</option>
-                      <option value="line-through">删除线</option>
-                    </select>
-                  </div>
-                </div>
+              <div className="form-group">
+                <label>字体大小:</label>
+                <input
+                  type="text"
+                  name="fontSize"
+                  defaultValue={block.style.fontSize || '14px'}
+                  placeholder="14px"
+                />
               </div>
 
+              <div className="form-group">
+                <label>字体粗细:</label>
+                <select name="fontWeight" defaultValue={block.style.fontWeight || 'normal'}>
+                  <option value="normal">正常</option>
+                  <option value="bold">粗体</option>
+                  <option value="lighter">细体</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>字体:</label>
+                <select name="fontFamily" defaultValue={block.style.fontFamily || 'Arial, sans-serif'}>
+                  <option value="Arial, sans-serif">Arial</option>
+                  <option value="'Times New Roman', serif">Times New Roman</option>
+                  <option value="'Courier New', monospace">Courier New</option>
+                  <option value="'Microsoft YaHei', sans-serif">微软雅黑</option>
+                  <option value="'SimSun', serif">宋体</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>颜色:</label>
+                <input
+                  type="color"
+                  name="color"
+                  defaultValue={block.style.color || '#000000'}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>对齐方式:</label>
+                <select name="textAlign" defaultValue={block.style.textAlign || 'left'}>
+                  <option value="left">左对齐</option>
+                  <option value="center">居中</option>
+                  <option value="right">右对齐</option>
+                  <option value="justify">两端对齐</option>
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>行高:</label>
+                <input
+                  type="text"
+                  name="lineHeight"
+                  defaultValue={block.style.lineHeight || '1.5'}
+                  placeholder="1.5"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>字间距:</label>
+                <input
+                  type="text"
+                  name="letterSpacing"
+                  defaultValue={block.style.letterSpacing || 'normal'}
+                  placeholder="normal"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>文字装饰:</label>
+                <select name="textDecoration" defaultValue={block.style.textDecoration || 'none'}>
+                  <option value="none">无</option>
+                  <option value="underline">下划线</option>
+                  <option value="line-through">删除线</option>
+                </select>
+              </div>
 
               <div className="form-section">
                 <h4>段落设置</h4>
@@ -316,6 +277,8 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
                       placeholder="0px"
                     />
                   </div>
+                </div>
+                <div className="form-group-row">
                   <div className="form-group-inline">
                     <label>首行缩进:</label>
                     <input
@@ -325,24 +288,19 @@ export const TextBlockEditor: React.FC<TextBlockEditorProps> = ({
                       placeholder="0px 或 2em"
                     />
                   </div>
+                  <div className="form-group-inline">
+                    <label>内边距:</label>
+                    <input
+                      type="text"
+                      name="padding"
+                      defaultValue={block.style.padding || '0px'}
+                      placeholder="0px 或 10px"
+                    />
+                  </div>
                 </div>
               </div>
 
               <div className="form-actions">
-                {onEditStylePreset && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      const form = (e.target as HTMLButtonElement).closest('form');
-                      if (form) {
-                        handleSaveToPreset(e as any as React.FormEvent<HTMLFormElement>);
-                      }
-                    }}
-                    className="save-preset-btn"
-                  >
-                    保存到现有样式（{getBlockTypeName(block.blockType)}）
-                  </button>
-                )}
                 <button type="submit">应用</button>
                 <button type="button" onClick={() => setShowStyleModal(false)}>
                   取消
